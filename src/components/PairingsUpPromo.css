@@ -1,37 +1,30 @@
-/* Oxblood and bone: borrows Auspex Fatalis's own palette so the strip reads
+/* Oxblood and bone: borrows the Pairings Up mark's palette so the strip reads
    as a different product, not a KT Calc warning. */
-.AuspexPromo {
+.PairingsUpPromo {
   background-color: #4a1117;
   color: #efe6d2;
   font-size: 14px;
   border-bottom: 1px solid #2a080b;
 }
 
-.AuspexPromo-container {
+.PairingsUpPromo-container {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 7px 8px;
 }
 
-.AuspexPromo-badge {
+.PairingsUpPromo-logo {
   flex: none;
-  background-color: #efe6d2;
-  color: #4a1117;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 1px 7px;
-  border-radius: 3px;
+  display: block;
 }
 
-.AuspexPromo-text {
+.PairingsUpPromo-text {
   flex: 1;
   min-width: 0;
 }
 
-.AuspexPromo-link {
+.PairingsUpPromo-link {
   flex: none;
   color: #efe6d2;
   font-weight: 700;
@@ -40,12 +33,12 @@
   white-space: nowrap;
 }
 
-.AuspexPromo-link:hover,
-.AuspexPromo-link:focus {
+.PairingsUpPromo-link:hover,
+.PairingsUpPromo-link:focus {
   color: white;
 }
 
-.AuspexPromo-close {
+.PairingsUpPromo-close {
   flex: none;
   border: none;
   background: none;
@@ -56,15 +49,15 @@
   opacity: 0.75;
 }
 
-.AuspexPromo-close:hover,
-.AuspexPromo-close:focus {
+.PairingsUpPromo-close:hover,
+.PairingsUpPromo-close:focus {
   opacity: 1;
 }
 
-/* Phones: drop the feature list; "Start a league" carries the pitch so name +
+/* Phones: drop the feature list; "Start a Kill Team league" carries the pitch so name +
    link fit on one line. */
 @media (max-width: 575px) {
-  .AuspexPromo-pitch {
+  .PairingsUpPromo-pitch {
     display: none;
   }
 }
