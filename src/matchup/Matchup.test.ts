@@ -146,14 +146,24 @@ describe('scoreShot', () => {
       const [atk, def] = buildShootModels(bolter, target, hardy, inCover);
       const [atk2, def2] = buildShootModels(bolter, target, [], inCover);
       const first = calcDmgProbs(atk, def), second = calcDmgProbs(atk2, def2);
+      // a first shot that does nothing even unprotected leaves Hardy for the second shot
+      const unused = second.get(0) ?? 0;
+      let killInOne = 0;
       for (const [d1, p1] of first) {
+        if (d1 >= 12) killInOne += p1;
+        const spent = d1 === 0 ? p1 - unused : p1;
         for (const [d2, p2] of second) {
-          if (d1 + d2 >= 12) expected += p1 * p2 / 2;
+          if (d1 + d2 >= 12) expected += spent * p2 / 2;
         }
       }
+      expected += unused * killInOne / 2;
+      expect(unused).toBeGreaterThan(0);
+      expect(first.get(0)!).toBeGreaterThanOrEqual(unused);
     }
     const score = scoreShot(bolter, target, hardy);
     expect(score.kill2).toBeCloseTo(expected, 10);
+    // between "Hardy on both shots" and "Hardy always gone for the second"
+    expect(score.kill2).toBeLessThan(scoreShot(bolter, target, []).kill2);
     expect(score.kill2).toBeGreaterThan(0);
     // an every-turn protection (Just a Scratch on normals, no once-per-battle note) applies to both shots
     expect(scoreShot(bolter, target, [registry.defender.just_a_scratch]).kill2)

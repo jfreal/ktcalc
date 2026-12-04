@@ -418,10 +418,11 @@ export function oncePerBattle(effect: Effect): boolean {
 
 // One shot, averaged over the target being in cover and in the open.
 //
-// kill2 is the first shot with every protection and the second without the once-per-battle ones:
-// the defender spends it on the first shot. That is exact when the first shot lands a hit the
-// protection can be used on, and slightly generous to the attacker when it lands none (the
-// protection would still be there for the second shot).
+// kill2 tracks whether a once-per-battle protection is still there for the second shot. A first
+// shot that would do no damage even with the protection switched off cannot have used it, so the
+// second shot still faces it. Any other first shot uses it up, and the second shot is scored
+// without it. (A first shot that lands only hits the protection cannot be used on, such as crits
+// against a normal-dice protection, also counts as using it up: the engine does not tell them apart.)
 export function scoreShot(profile: WeaponProfile, target: Target, defenderEffects: Effect[] = []): ShootScore {
   const total: ShootScore = { dmgShare: 0, kill1: 0, kill2: 0 };
   const everyTurn = defenderEffects.filter(e => !oncePerBattle(e));
@@ -434,13 +435,20 @@ export function scoreShot(profile: WeaponProfile, target: Target, defenderEffect
       const [atk2, def2] = buildShootModels(profile, target, everyTurn, inCover);
       second = calcDmgProbs(atk2, def2);
     }
+    // chance the first shot does nothing even unprotected: the protection survives it
+    const unused = second === first ? 0 : (second.get(0) ?? 0);
+    let kill1 = 0;
     for (const [dmg, prob] of first) {
       total.dmgShare += Math.min(dmg, wounds) / wounds * prob / 2;
-      if (dmg >= wounds) total.kill1 += prob / 2;
+      if (dmg >= wounds) kill1 += prob;
+      // that harmless first shot is part of the protected shot's zero-damage outcome
+      const spent = dmg === 0 ? Math.max(0, prob - unused) : prob;
       for (const [dmg2, prob2] of second) {
-        if (dmg + dmg2 >= wounds) total.kill2 += prob * prob2 / 2;
+        if (dmg + dmg2 >= wounds) total.kill2 += spent * prob2 / 2;
       }
     }
+    total.kill1 += kill1 / 2;
+    total.kill2 += unused * kill1 / 2; // nothing landed, so the second shot is a protected first shot
   }
   return total;
 }
