@@ -38,9 +38,9 @@ engine is Monte Carlo, so the harness pins the simulation count (40,000) and the
 re-running reproduces the published numbers exactly instead of landing near them.
 
 **Shooting is exact.** The Shoot engine enumerates every attack-and-save outcome, so no sampling is
-involved: expected damage and kill chance are computed, not estimated. Cover, Piercing, and
-Devastating are modeled as the engine handles them ([Combat rules](/rules/combat)). Saturate is
-represented by setting cover saves to 0.
+involved: expected damage and kill chance are computed, not estimated. Cover, Piercing, Piercing
+Crits, and Devastating are modeled as the engine handles them ([Combat rules](/rules/combat)).
+Saturate is represented by setting cover saves to 0.
 
 **Kill chance is the headline number for melee, damage for shooting.** In a fight, killing the enemy
 is what stops the counterattack, so kill chance is the outcome that decides games. A shooting attack
@@ -72,7 +72,7 @@ target is reduced to 0 wounds.
 | Flesh Mower | 81% | 89% | +7.7 | 10.1 | 5.4 |
 | Power Fist | 77% | 88% | +10.7 | 9.7 | 4.5 |
 | Power Scourge | 77% | 85% | +7.7 | 9.7 | 5.2 |
-| Thunder Hammer | 76% | 87% | +10.9 | 9.6 | 4.6 |
+| Thunder Hammer | 76% | 87% | +10.9 | 9.6 | 4.5 |
 | Power Weapon | 72% | 84% | +11.8 | 9.4 | 5.1 |
 | Chain weapon | 72% | 85% | +12.8 | 9.3 | 5.6 |
 | Power Talon | 71% | 84% | +12.9 | 9.3 | 5.5 |
@@ -120,25 +120,25 @@ are used where a weapon has one.
 
 | Weapon | Damage | With buff | Gain | Kill % |
 |---|---|---|---|---|
-| Thermal Spear | 14.5 | 20.2 | +40% | 65% |
-| Heavy Rail Rifle | 14.4 | 20.2 | +40% | 64% |
-| Macro Plasma Incinerator (supercharge) | 12.5 | 17.1 | +37% | 60% |
+| Thermal Spear | 16.8 | 22.2 | +32% | 76% |
+| Heavy Rail Rifle | 16.7 | 22.1 | +32% | 75% |
+| Macro Plasma Incinerator (supercharge) | 12.7 | 17.2 | +35% | 61% |
+| Meltagun | 12.7 | 17.1 | +35% | 59% |
+| Multi-melta | 12.7 | 17.1 | +35% | 59% |
+| Lascannon | 12.6 | 17.0 | +35% | 58% |
 | Splinter Cannon | 10.5 | 14.8 | +40% | 48% |
-| Meltagun | 10.3 | 14.8 | +43% | 48% |
-| Multi-melta | 10.3 | 14.8 | +43% | 48% |
-| Lascannon | 10.3 | 14.7 | +43% | 47% |
 | Heavy Onslaught Gatling Cannon | 10.0 | 14.1 | +41% | 49% |
 | Flamestorm Cannon | 9.8 | 12.2 | +25% | 44% |
-| Heavy Bolter | 9.3 | 12.9 | +38% | 45% |
+| Plasma Cannon (supercharge) | 9.4 | 13.0 | +38% | 43% |
+| Plasma Gun (supercharge) | 9.4 | 13.0 | +38% | 43% |
+| Starcannon | 9.4 | 13.0 | +38% | 43% |
+| Cyclic Ion Raker | 9.3 | 12.9 | +38% | 45% |
 | Autocannon | 9.2 | 13.3 | +45% | 44% |
-| Plasma Cannon (supercharge) | 9.1 | 12.7 | +39% | 41% |
-| Plasma Gun (supercharge) | 9.1 | 12.7 | +39% | 41% |
-| Starcannon | 9.1 | 12.7 | +39% | 41% |
-| Cyclic Ion Raker | 8.6 | 12.2 | +42% | 42% |
+| Missile Launcher (krak) | 8.7 | 12.4 | +41% | 40% |
+| Heavy Bolter | 8.6 | 12.2 | +42% | 42% |
 | Shuriken Cannon | 8.5 | 11.8 | +39% | 42% |
 | Heavy Phosphor Blaster | 8.3 | 11.5 | +40% | 39% |
 | Burst Cannon | 8.2 | 10.8 | +31% | 37% |
-| Missile Launcher (krak) | 7.9 | 11.4 | +46% | 36% |
 | Heavy Flamer | 7.8 | 9.8 | +26% | 32% |
 | Heavy Stubber | 7.4 | 10.7 | +45% | 35% |
 | Rocket Launcher | 6.7 | 10.1 | +51% | 31% |
@@ -151,11 +151,15 @@ Worth noticing:
 - **Plasma Cannon, Plasma Gun and Starcannon are the same weapon on paper** — 4 dice, 3+, 5/6,
   Lethal 5+, Piercing 1 — and produce identical single-target numbers. Their differences are Blast,
   Heavy, and Hot, none of which show up in a single-target comparison.
-- **Thermal Spear and Heavy Rail Rifle sit 40% above the pack.** Like Scything Talons in melee, they
-  cannot be balanced against the rest of the list.
-- **Ceaseless is worth roughly +40% damage across the board.** The exceptions are the weapons that
-  already hit on 2+ or already reroll: Flamestorm Cannon (+25%), Heavy Flamer (+26%), and Burst
-  Cannon (+31%, since Twinned gives it +1 Atk instead).
+- **Thermal Spear and Heavy Rail Rifle sit a third above the next weapon down.** Like Scything
+  Talons in melee, they cannot be balanced against the rest of the list.
+- **Piercing 2 lifts a weapon into the second group.** Meltagun, Multi-melta and Lascannon land
+  within 0.1 damage of each other at 12.6 to 12.7, level with Macro Plasma Incinerator (5 dice,
+  Piercing 1, Lethal 5+) and two points clear of the first weapon without Piercing.
+- **Ceaseless is worth roughly +40% damage for most of the list.** The weapons that already do the
+  most damage gain a smaller share (+32% to +35% for the six at the top). The clear exceptions are
+  the weapons that already hit on 2+ or already reroll: Flamestorm Cannon (+25%), Heavy Flamer
+  (+26%), and Burst Cannon (+31%, since Twinned gives it +1 Atk instead).
 
 ### Recommended shooting set
 
@@ -164,36 +168,38 @@ Worth noticing:
 
 | Weapon | Horde | Chaff | Trooper | Marine | Elite | Average |
 |---|---|---|---|---|---|---|
-| Heavy Bolter | 11.4 → 15.0 | 10.1 → 13.7 | 8.4 → 11.9 | 8.9 → 12.4 | 7.8 → 11.2 | 9.3 → 12.9 |
+| Starcannon | 11.5 → 15.3 | 10.2 → 13.8 | 8.6 → 12.0 | 8.9 → 12.5 | 8.0 → 11.4 | 9.4 → 13.0 |
 | Autocannon | 12.4 → 16.9 | 10.2 → 14.4 | 8.2 → 12.2 | 8.1 → 12.1 | 6.9 → 10.7 | 9.2 → 13.3 |
-| Starcannon | 11.2 → 15.1 | 9.9 → 13.6 | 8.3 → 11.8 | 8.6 → 12.1 | 7.7 → 11.1 | 9.1 → 12.7 |
+| Missile Launcher (krak) | 11.2 → 15.0 | 9.7 → 13.4 | 7.7 → 11.2 | 8.2 → 11.8 | 7.0 → 10.4 | 8.7 → 12.4 |
+| Heavy Bolter | 10.9 → 14.6 | 9.4 → 13.1 | 7.7 → 11.3 | 8.0 → 11.6 | 7.0 → 10.5 | 8.6 → 12.2 |
 | Shuriken Cannon | 10.8 → 14.4 | 9.2 → 12.6 | 7.8 → 11.0 | 7.7 → 10.9 | 6.9 → 10.0 | 8.5 → 11.8 |
 | Heavy Phosphor Blaster | 10.3 → 13.8 | 8.6 → 11.9 | 8.6 → 11.9 | 6.9 → 10.0 | 6.9 → 10.0 | 8.3 → 11.5 |
-| Missile Launcher (krak) | 10.5 → 14.4 | 8.8 → 12.5 | 6.9 → 10.3 | 7.1 → 10.6 | 6.0 → 9.3 | 7.9 → 11.4 |
 
 Kill chance for the same six:
 
 | Weapon | Horde | Chaff | Trooper | Marine | Elite | Average |
 |---|---|---|---|---|---|---|
-| Heavy Bolter | 83% → 96% | 76% → 94% | 36% → 67% | 26% → 51% | 6% → 18% | 45% → 65% |
+| Starcannon | 71% → 90% | 62% → 85% | 51% → 78% | 19% → 40% | 12% → 28% | 43% → 64% |
 | Autocannon | 75% → 92% | 62% → 86% | 49% → 78% | 20% → 42% | 12% → 30% | 44% → 66% |
-| Starcannon | 69% → 89% | 60% → 83% | 49% → 76% | 18% → 38% | 11% → 27% | 41% → 63% |
+| Missile Launcher (krak) | 74% → 91% | 58% → 83% | 43% → 73% | 20% → 40% | 7% → 19% | 40% → 61% |
+| Heavy Bolter | 79% → 95% | 70% → 91% | 33% → 62% | 24% → 47% | 5% → 15% | 42% → 62% |
 | Shuriken Cannon | 78% → 94% | 68% → 89% | 40% → 63% | 19% → 39% | 6% → 15% | 42% → 60% |
 | Heavy Phosphor Blaster | 75% → 92% | 62% → 86% | 36% → 63% | 17% → 35% | 6% → 15% | 39% → 58% |
-| Missile Launcher (krak) | 69% → 87% | 51% → 76% | 37% → 65% | 17% → 34% | 6% → 16% | 36% → 56% |
 
-Spreads: **1.5 damage plain, 1.8 buffed, 0.8 on the gain** — the best gain spread available from the
-pool once weapons carrying Selection are excluded, since taking an extra weapon slot is a real cost
-the dice never show.
+Spreads: **1.2 damage plain, 1.7 buffed, 0.8 on the gain.** Weapons carrying Selection were left
+out of the pool, since taking an extra weapon slot is a real cost the dice never show.
 
-Roles inside the set: Heavy Bolter and Autocannon are the horde clearers, Starcannon and Missile
-Launcher (krak) are the anti-armor picks, and Heavy Phosphor Blaster is the cover-breaker — Saturate
-means its Trooper number is the only one in the set that does not drop when the target takes cover.
+Roles inside the set: Autocannon does the most damage to hordes and Heavy Bolter has the best
+chance to kill one (79% into Horde), Starcannon and Missile Launcher (krak) are the anti-armor
+picks, and Heavy Phosphor Blaster is the cover-breaker — Saturate means its Trooper number is the
+only one in the set that does not drop when the target takes cover.
 
-Adding a seventh weapon widens at least one spread no matter which is chosen, so six is the natural
-stopping point. If a seventh is needed anyway, Heavy Stubber keeps the gain spread at 0.8 while
-costing plain spread (1.5 → 1.9); Burst Cannon does the reverse, holding plain spread at 1.5 but
-falling behind once buffed, because Twinned treats it worse than everything else in the list.
+By the numbers alone, Cyclic Ion Raker, Plasma Cannon or Plasma Gun would fit inside all three
+spreads as a seventh weapon (the two plasma weapons repeat Starcannon's profile). The harness has no
+Selection data, so check the card before adding one. Heavy Stubber keeps the gain spread at 0.8
+while costing plain spread (1.2 → 2.0); Burst Cannon does the reverse, holding plain
+spread at 1.2 but falling behind once buffed (buffed spread 1.7 → 2.5), because Twinned treats it
+worse than everything else in the list.
 
 ---
 
