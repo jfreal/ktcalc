@@ -198,6 +198,8 @@ function fitWeights(rows, targets, rowWeights) {
   });
   for (let p = 0; p < k; p++) { // Gauss-Jordan elimination
     const pivot = A[p][p];
+    // a fold where one input never varies has no unique fit; stop rather than write NaN correlations
+    if (Math.abs(pivot) < 1e-12) throw new Error(`fitWeights: singular system at column ${p} (${rows.length} rows)`);
     for (let q = 0; q < k; q++) A[p][q] /= pivot;
     b[p] /= pivot;
     for (let r = 0; r < k; r++) {

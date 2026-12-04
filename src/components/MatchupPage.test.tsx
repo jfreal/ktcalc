@@ -103,6 +103,27 @@ describe('MatchupPage', () => {
     expect(rows[0].textContent).toContain('20.0%');
   });
 
+  it('names the defending table\'s edge as the attacker\'s, since its color is from the picked team\'s side', async () => {
+    mockData(fixture(true));
+    renderPage();
+
+    const defending = await screen.findByRole('table', { name: 'Rock Squad defending' });
+    expect(within(defending).getByRole('columnheader', { name: 'Attacker’s edge' })).toBeTruthy();
+    const attacking = screen.getByRole('table', { name: 'Rock Squad attacking' });
+    expect(within(attacking).getByRole('columnheader', { name: 'Edge' })).toBeTruthy();
+  });
+
+  it('opens an attacking team from its row in the full grid, which a keyboard can reach', async () => {
+    mockData(fixture(true));
+    const { container } = renderPage();
+
+    await screen.findByRole('table', { name: 'Rock Squad attacking' });
+    const grid = container.querySelector('.Matchup-grid') as HTMLElement;
+    const rowHeads = within(grid).getAllByRole('rowheader');
+    fireEvent.click(within(rowHeads[2]).getByRole('button', { name: 'XV26 Scissors' }));
+    expect(screen.getByRole('table', { name: 'XV26 Scissors attacking' })).toBeTruthy();
+  });
+
   it('switches team from the picker', async () => {
     mockData(fixture(true));
     renderPage();
@@ -254,6 +275,13 @@ describe('MatchupPage', () => {
     await screen.findByRole('table', { name: 'Rock Squad attacking' });
     expect(screen.queryByRole('heading', { name: 'Checked against real games' })).toBeNull();
     expect(container.querySelectorAll('.Matchup-scatter')).toHaveLength(0);
+  });
+
+  it('reads the win rate two kill points ahead from the real-results file', async () => {
+    const withTwo = { ...validation, winByKillGap: [[-2, 0.18, 400], [0, 0.5, 300], [2, 0.82, 400]] as [number, number, number][] };
+    mockData(fixture(true), true, { ...withTwo, modelFingerprint: matchupsFingerprint(fixture(true)) });
+    renderPage();
+    expect(await screen.findByText(/finish two kill points ahead and you win 82\.0% of games/)).toBeTruthy();
   });
 
   it('still works when the real-results check is missing', async () => {

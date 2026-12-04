@@ -259,6 +259,8 @@ const MatchupPage: React.FC = () => {
   const validation = results && loadedValidation
     && validationMatchesTeams(loadedValidation, results.teams.map(t => t.id), fingerprint) ? loadedValidation : undefined;
 
+  const twoAhead = validation?.winByKillGap.find(([gap]) => gap === 2);
+
   // full color at the edge only the top 2% of pairings exceed, so one outlier doesn't wash out the grid
   const colorScale = useMemo(() => {
     const sizes = d.edge.flatMap((row, a) => row.filter((_, def) => def !== a).map(Math.abs)).sort((x, y) => x - y);
@@ -289,7 +291,13 @@ const MatchupPage: React.FC = () => {
                 <th scope="col">{attacking ? 'Target' : 'Attacker'}</th>
                 <th scope="col">Result</th>
                 <th scope="col" title="What the two teams' averages predict">Expected</th>
-                <th scope="col" title="Result minus expected, in percentage points">Edge</th>
+                {attacking
+                  ? <th scope="col" title="Result minus expected, in percentage points">Edge</th>
+                  : (
+                    <th scope="col" title="The attacker's result minus expected, in percentage points. Green means the attacker does worse than expected, which is good for this team.">
+                      Attacker&rsquo;s edge
+                    </th>
+                  )}
               </tr>
             </thead>
             <tbody>
@@ -409,8 +417,8 @@ const MatchupPage: React.FC = () => {
 
           <h2>Every pairing</h2>
           <p className="Matchup-help" style={{ marginTop: 0 }}>
-            Rows attack, columns defend. Color is the edge only. Hover a cell for the numbers; click it to open the
-            attacking team.
+            Rows attack, columns defend. Color is the edge only. Hover a cell for the numbers; click it, or the
+            team&rsquo;s name at the start of its row, to open the attacking team.
           </p>
           <div className="Matchup-tableWrap" style={{ border: 0 }}>
             <table className="Matchup-grid">
@@ -425,7 +433,7 @@ const MatchupPage: React.FC = () => {
               <tbody>
                 {names.map((name, a) => (
                   <tr key={a}>
-                    <th scope="row">{name}</th>
+                    <th scope="row">{teamButton(a)}</th>
                     {names.map((defName, def) => a === def
                       ? <td key={def} className="Matchup-cell is-self" />
                       : (
@@ -586,7 +594,10 @@ const MatchupPage: React.FC = () => {
             <>
               <h2 id="kills-and-wins">Why out-killing does not mean winning here</h2>
               <p className="Matchup-notes">
-                Game by game, kills matter a lot: finish two kill points ahead and you win about four games in five.
+                Game by game, kills matter a lot
+                {twoAhead
+                  ? <>: finish two kill points ahead and you win {pct(twoAhead[1])} of games.</>
+                  : '.'}
                 But teams that shoot well score fewer tac op points, by about as much as they gain on kills. The two
                 cancel, so the shooting numbers on this page say nothing about who wins. Melee is the one number
                 here that leans the same way as real win rates.
