@@ -44,6 +44,7 @@ describe('MatchupPage', () => {
 
   const validation: MatchupValidation = {
     source: { site: 'https://example.test/results', name: 'Real Results Site' },
+    teamIds: ['rock', 'paper', 'scissors'],
     games: 64024, from: '2024-11-23', to: '2026-11-30', pairings: 525, minGamesPerPairing: 40,
     strength: { shootVsKills: 0.43, meleeVsKills: 0.28, shootVsWins: 0.04, meleeVsWins: 0.19, shootVsTac: -0.35 },
     winByKillGap: [[-1, 0.2, 500], [0, 0.5, 300], [1, 0.8, 500]],
@@ -149,8 +150,8 @@ describe('MatchupPage', () => {
     renderPage();
 
     const wholeTeam = (await screen.findByText('Whole-team shooting: every shooter fires once')).closest('tr')!;
-    expect(wholeTeam.textContent).toContain('-0.10');
-    expect(wholeTeam.textContent).toContain('-0.15');
+    expect(wholeTeam.textContent).toContain('−0.10');
+    expect(wholeTeam.textContent).toContain('−0.15');
     // the left-out-teams score, not the easier left-out-pairings one
     const fitted = screen.getByText('Shooting and melee, mixed to fit real games').closest('tr')!;
     expect(fitted.textContent).toContain('0.43');
@@ -191,7 +192,7 @@ describe('MatchupPage', () => {
     expect(bars.textContent).toContain('80%');
 
     // tac op is the last column of a pairing row
-    expect(chart('Better shooting, fewer tac op points (-0.35)').querySelector('circle title')!.textContent)
+    expect(chart('Better shooting, fewer tac op points (−0.35)').querySelector('circle title')!.textContent)
       .toBe('Rock Squad against Paper of the Wind: model +30, real −0.6 tac op points, 120 games');
     const melee = chart('Teams: melee and real win rate (0.39)');
     expect(melee.querySelectorAll('circle')).toHaveLength(3);
@@ -202,7 +203,7 @@ describe('MatchupPage', () => {
       .toEqual(['Paper of the Wind', 'Rock Squad']);
     expect(chart('Teams: tougher models, more kills (0.44)').querySelector('circle title')!.textContent)
       .toBe('Rock Squad: 13.0 wounds, real +0.4 kill points per game, 900 games');
-    expect(chart('Teams: tougher models, fewer tac op points (-0.35)').querySelector('circle title')!.textContent)
+    expect(chart('Teams: tougher models, fewer tac op points (−0.35)').querySelector('circle title')!.textContent)
       .toBe('Rock Squad: 13.0 wounds, real −0.3 tac op points per game, 900 games');
     expect(container.querySelectorAll('.Matchup-scatter')).toHaveLength(7);
   });
@@ -215,6 +216,18 @@ describe('MatchupPage', () => {
     ]);
     expect(line.slope).toBeCloseTo(2);
     expect(line.intercept).toBeCloseTo(1);
+    expect(trend([])).toEqual({ slope: 0, intercept: 0 });
+  });
+
+  it('hides the real-results check when it was written for a different team list', async () => {
+    const reordered = fixture(true);
+    reordered.teams.reverse();
+    mockData(reordered, true);
+    const { container } = renderPage();
+
+    await screen.findByRole('table', { name: 'XV26 Scissors attacking' });
+    expect(screen.queryByRole('heading', { name: 'Checked against real games' })).toBeNull();
+    expect(container.querySelectorAll('.Matchup-scatter')).toHaveLength(0);
   });
 
   it('still works when the real-results check is missing', async () => {

@@ -39,6 +39,8 @@ type LoadState =
 const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
 const signed = (value: number) => `${value >= 0 ? '+' : '−'}${Math.abs(value).toFixed(1)}`;
 const points100 = (value: number) => `${value >= 0 ? '+' : '−'}${Math.abs(value * 100).toFixed(0)}`;
+// a correlation, with a real minus sign like every other number on the page
+const corr = (value: number) => value.toFixed(2).replace('-', '−');
 const wholePct = (value: number) => `${Math.round(value * 100)}%`;
 const oneDecimal = (value: number) => value.toFixed(1);
 const points = (value: number) => `${value >= 0 ? '+' : '−'}${Math.abs(value * 100).toFixed(1)}`;
@@ -56,6 +58,7 @@ type ScatterPoint = { x: number; y: number; games: number; label: string };
 // Line of best fit through the points, each weighted by its games.
 export function trend(points: ScatterPoint[]): { slope: number; intercept: number } {
   const total = points.reduce((sum, p) => sum + p.games, 0);
+  if (total <= 0) return { slope: 0, intercept: 0 };
   const mx = points.reduce((sum, p) => sum + p.x * p.games, 0) / total;
   const my = points.reduce((sum, p) => sum + p.y * p.games, 0) / total;
   const sxy = points.reduce((sum, p) => sum + p.games * (p.x - mx) * (p.y - my), 0);
@@ -82,6 +85,7 @@ const Scatter: React.FC<ScatterProps> = (
   { title, xLabel, yLabel, points, xFormat, yFormat, tip, centered = true, labelExtremes = false },
 ) => {
   const W = 340, H = 280, left = 44, right = 10, top = 10, bottom = 38;
+  if (points.length === 0) return null;
   const range = (values: number[]): [number, number] => {
     if (centered) {
       const reach = Math.max(0.01, ...values.map(Math.abs));
@@ -453,38 +457,38 @@ const MatchupPage: React.FC = () => {
                   <tbody>
                     <tr>
                       <td>Shooting, team against team</td>
-                      <td>{validation.strength.shootVsKills.toFixed(2)}</td>
-                      <td>{validation.strength.shootVsWins.toFixed(2)}</td>
+                      <td>{corr(validation.strength.shootVsKills)}</td>
+                      <td>{corr(validation.strength.shootVsWins)}</td>
                     </tr>
                     <tr>
                       <td>Melee, team against team</td>
-                      <td>{validation.strength.meleeVsKills.toFixed(2)}</td>
-                      <td>{validation.strength.meleeVsWins.toFixed(2)}</td>
+                      <td>{corr(validation.strength.meleeVsKills)}</td>
+                      <td>{corr(validation.strength.meleeVsWins)}</td>
                     </tr>
                     <tr>
                       <td>Whole-team shooting: every shooter fires once</td>
-                      <td>{validation.wholeTeam.shootVsKills.toFixed(2)}</td>
-                      <td>{validation.wholeTeam.shootVsWins.toFixed(2)}</td>
+                      <td>{corr(validation.wholeTeam.shootVsKills)}</td>
+                      <td>{corr(validation.wholeTeam.shootVsWins)}</td>
                     </tr>
                     <tr>
                       <td>Shooting and melee, mixed to fit real games</td>
-                      <td>{validation.fit.kills.heldOutTeams.toFixed(2)}</td>
-                      <td>{validation.fit.wins.heldOutTeams.toFixed(2)}</td>
+                      <td>{corr(validation.fit.kills.heldOutTeams)}</td>
+                      <td>{corr(validation.fit.wins.heldOutTeams)}</td>
                     </tr>
                     <tr>
                       <td>Best any model could score</td>
-                      <td>{validation.fit.kills.ceiling.toFixed(2)}</td>
-                      <td>{validation.fit.wins.ceiling.toFixed(2)}</td>
+                      <td>{corr(validation.fit.kills.ceiling)}</td>
+                      <td>{corr(validation.fit.wins.ceiling)}</td>
                     </tr>
                     <tr>
                       <td>Shooting matchup edge</td>
-                      <td>{validation.edge.shootVsKills.toFixed(2)}</td>
-                      <td>{validation.edge.shootVsWins.toFixed(2)}</td>
+                      <td>{corr(validation.edge.shootVsKills)}</td>
+                      <td>{corr(validation.edge.shootVsWins)}</td>
                     </tr>
                     <tr>
                       <td>Melee matchup edge</td>
-                      <td>{validation.edge.meleeVsKills.toFixed(2)}</td>
-                      <td>{validation.edge.meleeVsWins.toFixed(2)}</td>
+                      <td>{corr(validation.edge.meleeVsKills)}</td>
+                      <td>{corr(validation.edge.meleeVsWins)}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -501,16 +505,16 @@ const MatchupPage: React.FC = () => {
                 Two more attempts. Counting a whole team&rsquo;s shooting (every shooter fires once, as a share of
                 the enemy team) matches real kill scores{' '}
                 {validation.wholeTeam.shootVsKills < validation.strength.shootVsKills ? 'worse' : 'no worse'} than
-                one shot does ({validation.wholeTeam.shootVsKills.toFixed(2)} against{' '}
-                {validation.strength.shootVsKills.toFixed(2)}). A likely reason: big teams rarely get every gun a
+                one shot does ({corr(validation.wholeTeam.shootVsKills)} against{' '}
+                {corr(validation.strength.shootVsKills)}). A likely reason: big teams rarely get every gun a
                 target. Mixing shooting and melee with the weights that best fit real games, then scoring the mix
                 on teams left out of the fit, does{' '}
                 {validation.fit.kills.heldOutTeams > validation.strength.shootVsKills ? 'slightly better' : 'no better'}{' '}
-                than the plain shooting number for kill scores ({validation.fit.kills.heldOutTeams.toFixed(2)} against{' '}
-                {validation.strength.shootVsKills.toFixed(2)}). For wins it{' '}
+                than the plain shooting number for kill scores ({corr(validation.fit.kills.heldOutTeams)} against{' '}
+                {corr(validation.strength.shootVsKills)}). For wins it{' '}
                 {validation.fit.wins.heldOutTeams > Math.max(validation.strength.shootVsWins, validation.strength.meleeVsWins)
                   ? 'does a little better than shooting or melee alone' : 'does no better than the better of shooting and melee'}{' '}
-                ({validation.fit.wins.heldOutTeams.toFixed(2)}), still far from the limit in the last row: real
+                ({corr(validation.fit.wins.heldOutTeams)}), still far from the limit in the last row: real
                 results are part luck, so no model can reach 1. The gap between that row and the rest is what dice
                 maths alone does not explain.
               </p>
@@ -529,7 +533,7 @@ const MatchupPage: React.FC = () => {
               </p>
               <div className="Matchup-pair">
                 <Scatter
-                  title={`Overall strength: the model sees it (${validation.strength.shootVsKills.toFixed(2)})`}
+                  title={`Overall strength: the model sees it (${corr(validation.strength.shootVsKills)})`}
                   xLabel="Model: two-shot kill gap, points"
                   yLabel="Real kill-score gap"
                   xFormat={points100}
@@ -540,7 +544,7 @@ const MatchupPage: React.FC = () => {
                   ))}
                 />
                 <Scatter
-                  title={`Pairing effect: the model misses it (${validation.edge.shootVsKills.toFixed(2)})`}
+                  title={`Pairing effect: the model misses it (${corr(validation.edge.shootVsKills)})`}
                   xLabel="Model: shooting edge gap, points"
                   yLabel="Real pairing-only kill gap"
                   xFormat={points100}
@@ -572,7 +576,7 @@ const MatchupPage: React.FC = () => {
               <div className="Matchup-pair">
                 <WinByKillGap title="Real games: win rate by kill-point gap" rows={validation.winByKillGap} />
                 <Scatter
-                  title={`Better shooting, fewer tac op points (${validation.strength.shootVsTac.toFixed(2)})`}
+                  title={`Better shooting, fewer tac op points (${corr(validation.strength.shootVsTac)})`}
                   xLabel="Model: two-shot kill gap, points"
                   yLabel="Real tac-op gap"
                   xFormat={points100}
@@ -583,7 +587,7 @@ const MatchupPage: React.FC = () => {
                   ))}
                 />
                 <Scatter
-                  title={`Teams: melee and real win rate (${validation.teamLinks.meleeKillVsWins.toFixed(2)})`}
+                  title={`Teams: melee and real win rate (${corr(validation.teamLinks.meleeKillVsWins)})`}
                   xLabel="Model: chance to kill in one fight"
                   yLabel="Real win rate"
                   xFormat={wholePct}
@@ -594,7 +598,7 @@ const MatchupPage: React.FC = () => {
                   points={validation.teams.map(([games, y, , , , x], team) => ({ x, y, games, label: names[team] }))}
                 />
                 <Scatter
-                  title={`Teams: tougher models, more kills (${validation.teamLinks.woundsVsKills.toFixed(2)})`}
+                  title={`Teams: tougher models, more kills (${corr(validation.teamLinks.woundsVsKills)})`}
                   xLabel="Average wounds on the team's datacards"
                   yLabel="Real kill-score gap per game"
                   xFormat={oneDecimal}
@@ -605,7 +609,7 @@ const MatchupPage: React.FC = () => {
                   points={validation.teams.map(([games, , y, , x], team) => ({ x, y, games, label: names[team] }))}
                 />
                 <Scatter
-                  title={`Teams: tougher models, fewer tac op points (${validation.teamLinks.woundsVsTac.toFixed(2)})`}
+                  title={`Teams: tougher models, fewer tac op points (${corr(validation.teamLinks.woundsVsTac)})`}
                   xLabel="Average wounds on the team's datacards"
                   yLabel="Real tac-op gap per game"
                   xFormat={oneDecimal}

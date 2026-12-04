@@ -66,6 +66,12 @@ describe('attackerModel', () => {
     expect(m.px).toBe(1);
   });
 
+  it('caps Accurate from several sources at 2', () => {
+    const stacked = { ...parseWeapon(weapon({ atk: 5, rules: ['Accurate 1'] })), accurate: 3 };
+    expect(attackerModel(stacked).autoNorms).toBe(2);
+    expect(attackerModel({ ...stacked, atk: 1 }).autoNorms).toBe(1);
+  });
+
   it('combines Ceaseless and Balanced into the engine reroll that does both', () => {
     const m = attackerModel(parseWeapon(weapon({ rules: ['Ceaseless', 'Balanced'] })));
     expect(m.reroll).toBe(Ability.RerollMostCommonFailPlusBalanced);

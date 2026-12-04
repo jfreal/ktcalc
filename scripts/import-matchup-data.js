@@ -5,8 +5,9 @@
 //
 //   node scripts/import-matchup-data.js <factions.js> <abilities.js> <source-commit-sha>
 //
-// The source files are JavaScript, not JSON, so they are evaluated in an empty sandbox (no require,
-// no process, no network) and only the plain data is kept.
+// The source files are JavaScript, not JSON, so they are evaluated in an empty vm context and only
+// the plain data is kept. Node's vm is NOT a security boundary: read the two files before importing
+// them, exactly as you would before running any other third-party script.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
