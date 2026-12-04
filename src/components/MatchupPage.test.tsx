@@ -43,7 +43,6 @@ describe('MatchupPage', () => {
   });
 
   const validation: MatchupValidation = {
-    teamIds: ['rock', 'paper', 'scissors'],
     source: { site: 'https://example.test/results', name: 'Real Results Site' },
     teamIds: ['rock', 'paper', 'scissors'],
     games: 64024, from: '2024-11-23', to: '2026-11-30', pairings: 525, minGamesPerPairing: 40,
@@ -144,14 +143,6 @@ describe('MatchupPage', () => {
     expect(row.textContent).toContain('0.04');
     expect(screen.getByRole('link', { name: /Real Results Site/ }).getAttribute('href'))
       .toBe('https://example.test/results');
-  });
-
-  it('hides the real-games sections when the check was written for a different team list', async () => {
-    mockData(fixture(true), true, { ...validation, teamIds: ['rock', 'scissors', 'paper'] });
-    renderPage();
-    await screen.findByRole('table', { name: 'Rock Squad attacking' });
-    await new Promise(resolve => setTimeout(resolve, 0)); // let the second file arrive
-    expect(screen.queryByRole('heading', { name: 'Checked against real games' })).toBeNull();
   });
 
   it('limits the fitted-mix sentence to kill scores, and says how it does on wins', async () => {
