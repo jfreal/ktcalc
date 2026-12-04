@@ -33,7 +33,7 @@ const ShareButtons: React.FC = () => {
 // wildcard route to the calculator, so "on calculator" is defined as "not one
 // of these" rather than an exact-match on '/' (which would miss that fallback
 // and the /fight calculator path).
-const NON_CALCULATOR_PATH_PREFIXES = ['/help', '/notes', '/rules'];
+const NON_CALCULATOR_PATH_PREFIXES = ['/help', '/notes', '/rules', '/matchups'];
 
 // One header (plus the Pairings Up promo strip) + footer wrapped around every route via <Outlet />.
 const Layout: React.FC = () => {

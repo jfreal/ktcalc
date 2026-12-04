@@ -61,6 +61,16 @@ export function calcDmgProbs(
     }
   }
 
+  // With fnpMinDmg set, only surviving attack dice that deal at least that much each get a roll
+  // (Disgustingly Resilient). Mortal and Curse of Rot damage never qualify.
+  function fnpRolls(result: DamageResult): number {
+    if (defender.fnpMinDmg <= 0) {
+      return result.numHits;
+    }
+    return (attacker.normDmg >= defender.fnpMinDmg ? result.survivingNormHits : 0)
+      + (attacker.critDmg >= defender.fnpMinDmg ? result.survivingCritHits : 0);
+  }
+
   forEachScenario((result, currProb) => {
     if (usesRelics) {
       // SaintlyRelics may ignore one damaging attack dice, splitting this scenario's single
@@ -69,7 +79,7 @@ export function calcDmgProbs(
         recordDamage(outcome.damage, outcome.numHits, currProb * outcome.prob);
       }
     } else {
-      recordDamage(result.damage, result.numHits, currProb);
+      recordDamage(result.damage, fnpRolls(result), currProb);
     }
   });
 

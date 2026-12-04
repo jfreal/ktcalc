@@ -128,6 +128,11 @@
     column-gap: 12px;
   }
 
+  /* Two text links plus the toggle must fit one 375px row: the logo alone is the brand here. */
+  .AppHeader-title {
+    display: none;
+  }
+
   /* Icons alone carry the toggle on phones; each link's aria-label still
      names the calculator for screen readers. */
   .AppHeader-view-label {
