@@ -39,8 +39,8 @@ re-running reproduces the published numbers exactly instead of landing near them
 
 **Shooting is exact.** The Shoot engine enumerates every attack-and-save outcome, so no sampling is
 involved: expected damage and kill chance are computed, not estimated. Cover, Piercing, Piercing
-Crits, and Devastating are modeled as the engine handles them ([Combat rules](/rules/combat)). Saturate is
-represented by setting cover saves to 0.
+Crits, and Devastating are modeled as the engine handles them ([Combat rules](/rules/combat)).
+Saturate is represented by setting cover saves to 0.
 
 **Kill chance is the headline number for melee, damage for shooting.** In a fight, killing the enemy
 is what stops the counterattack, so kill chance is the outcome that decides games. A shooting attack
@@ -153,8 +153,9 @@ Worth noticing:
   Heavy, and Hot, none of which show up in a single-target comparison.
 - **Thermal Spear and Heavy Rail Rifle sit a third above the next weapon down.** Like Scything
   Talons in melee, they cannot be balanced against the rest of the list.
-- **Piercing 2 makes its own tier.** Meltagun, Multi-melta and Lascannon land within 0.1 damage of
-  each other at 12.6 to 12.7, two points clear of the first weapon without Piercing.
+- **Piercing 2 lifts a weapon into the second group.** Meltagun, Multi-melta and Lascannon land
+  within 0.1 damage of each other at 12.6 to 12.7, level with Macro Plasma Incinerator (5 dice,
+  Piercing 1, Lethal 5+) and two points clear of the first weapon without Piercing.
 - **Ceaseless is worth roughly +40% damage for most of the list.** The weapons that already do the
   most damage gain a smaller share (+32% to +35% for the six at the top). The clear exceptions are
   the weapons that already hit on 2+ or already reroll: Flamestorm Cannon (+25%), Heavy Flamer
@@ -193,8 +194,10 @@ chance to kill one (79% into Horde), Starcannon and Missile Launcher (krak) are 
 picks, and Heavy Phosphor Blaster is the cover-breaker — Saturate means its Trooper number is the
 only one in the set that does not drop when the target takes cover.
 
-Six is the natural stopping point. If a seventh is needed anyway, Heavy Stubber keeps the gain
-spread at 0.8 while costing plain spread (1.2 → 2.0); Burst Cannon does the reverse, holding plain
+By the numbers alone, Cyclic Ion Raker, Plasma Cannon or Plasma Gun would fit inside all three
+spreads as a seventh weapon (the two plasma weapons repeat Starcannon's profile). The harness has no
+Selection data, so check the card before adding one. Heavy Stubber keeps the gain spread at 0.8
+while costing plain spread (1.2 → 2.0); Burst Cannon does the reverse, holding plain
 spread at 1.2 but falling behind once buffed (buffed spread 1.7 → 2.5), because Twinned treats it
 worse than everything else in the list.
 

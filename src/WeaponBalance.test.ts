@@ -238,17 +238,19 @@ describe('weapon balance piercing mapping', () => {
   });
 
   it('removes a defence die from a Lascannon shot that has no crit', () => {
-    // Same gun with and without Piercing 2, into a 3+ save. If Piercing only counted on a crit,
-    // the gap would be far smaller than this.
+    // The Lascannon's profile against the same gun with Piercing Crits 2 instead, into a 3+ save.
+    // Plain Piercing strips the dice on every shot, so it must do clearly more damage. (Against a
+    // gun with no Piercing at all, Piercing Crits 2 alone already clears 1.5x, so that comparison
+    // would pass with the two rules crossed.)
     const def = Model.basicDefender(3, 10);
-    const plain = shootModel({ name: 'x', atk: 4, hit: 3, nd: 6, cd: 7 });
+    const critsOnly = shootModel({ name: 'x', atk: 4, hit: 3, nd: 6, cd: 7, piercingCrits: 2 });
     const lascannon = byName('Lascannon');
     const exp = (m: Model) => {
       let e = 0;
       for (const [dmg, p] of calcDmgProbs(m, def)) e += dmg * p;
       return e;
     };
-    expect(exp(lascannon)).toBeGreaterThan(exp(plain) * 1.5);
+    expect(exp(lascannon)).toBeGreaterThan(exp(critsOnly) * 1.2);
   });
 });
 
