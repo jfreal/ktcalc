@@ -30,6 +30,7 @@ export type MatchupResults = {
 // link with the real results, 1 a perfect one.
 export type MatchupValidation = {
   teamIds?: string[]; // the team order every index below refers to
+  modelFingerprint?: string; // matchupsFingerprint() of the matchups.json these figures were computed from
   source: { site: string; name: string };
   games: number;
   from: string;
@@ -145,11 +146,27 @@ export function tableFor(results: MatchupResults, metric: MetricId, scenario: Sc
   }
 }
 
+// FNV-1a (32-bit) over the table as JSON.stringify writes it once parsed. scripts/validate-matchups.js
+// stamps its output with the same hash (the two copies are held together by MatchupAnalysis.test.ts),
+// so the page can tell whether the real-games figures were computed from the scores it is showing.
+export function matchupsFingerprint(results: unknown): string {
+  const text = JSON.stringify(results);
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}
+
 // The validation file and the table are regenerated separately (the table takes about 21 minutes).
-// Its charts index teams by position, so they are only drawn when both files list the same teams
-// in the same order; otherwise a chart would put the wrong names on its dots.
-export function validationMatchesTeams(validation: MatchupValidation, teamIds: string[]): boolean {
+// Its charts index teams by position and its figures come from the table's scores, so they are only
+// drawn when the validation file was computed from this exact table: same scores (the fingerprint),
+// and so the same teams in the same order; otherwise a chart would show figures from an older model
+// or put the wrong names on its dots.
+export function validationMatchesTeams(validation: MatchupValidation, teamIds: string[], fingerprint: string): boolean {
   const ids = validation.teamIds;
-  return !!ids && ids.length === teamIds.length && ids.every((id, i) => id === teamIds[i])
+  return validation.modelFingerprint === fingerprint
+    && !!ids && ids.length === teamIds.length && ids.every((id, i) => id === teamIds[i])
     && validation.teams.length === teamIds.length;
 }

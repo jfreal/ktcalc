@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 import MatchupPage, { edgeColor, trend } from 'src/components/MatchupPage';
-import { MatchupResults, MatchupValidation } from 'src/matchup/MatchupAnalysis';
+import { MatchupResults, MatchupValidation, matchupsFingerprint } from 'src/matchup/MatchupAnalysis';
 
 // Three teams in a rock-paper-scissors loop, so every pairing has a clear edge.
 const rps = [
@@ -64,8 +64,13 @@ describe('MatchupPage', () => {
     realEdgeSpread: 0.075, luckSpread: 0.058,
   };
 
-  // The page loads two files; the real-results check is optional.
-  function mockData(results: MatchupResults, withValidation = false, served: MatchupValidation = validation) {
+  // The page loads two files; the real-results check is optional. Unless told otherwise, the check
+  // is stamped as computed from the table being served.
+  function mockData(
+    results: MatchupResults,
+    withValidation = false,
+    served: MatchupValidation = { ...validation, modelFingerprint: matchupsFingerprint(results) },
+  ) {
     global.fetch = jest.fn((url: string) => Promise.resolve(
       url.includes('matchup-validation')
         ? { ok: withValidation, status: withValidation ? 200 : 404, json: () => Promise.resolve(served) }
@@ -236,6 +241,17 @@ describe('MatchupPage', () => {
     const { container } = renderPage();
 
     await screen.findByRole('table', { name: 'XV26 Scissors attacking' });
+    expect(screen.queryByRole('heading', { name: 'Checked against real games' })).toBeNull();
+    expect(container.querySelectorAll('.Matchup-scatter')).toHaveLength(0);
+  });
+
+  it('hides the real-results check when it was computed from other scores for the same teams', async () => {
+    const older = fixture(true);
+    older.shoot.cards = { ...shootTables, kill2: flat };
+    mockData(fixture(true), true, { ...validation, modelFingerprint: matchupsFingerprint(older) });
+    const { container } = renderPage();
+
+    await screen.findByRole('table', { name: 'Rock Squad attacking' });
     expect(screen.queryByRole('heading', { name: 'Checked against real games' })).toBeNull();
     expect(container.querySelectorAll('.Matchup-scatter')).toHaveLength(0);
   });

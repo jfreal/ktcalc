@@ -14,6 +14,7 @@ import {
   scenarioLabels,
   tableFor,
   teamDisplayName,
+  matchupsFingerprint,
   validationMatchesTeams,
 } from 'src/matchup/MatchupAnalysis';
 import * as T from 'src/theme';
@@ -253,9 +254,10 @@ const MatchupPage: React.FC = () => {
   const table = useMemo(() => results ? tableFor(results, metric, scenario) : [], [results, metric, scenario]);
   const d = useMemo(() => decompose(table), [table]);
   const names = useMemo(() => results ? results.teams.map(t => teamDisplayName(t.name)) : [], [results]);
-  // drawn only when it was written for the same teams, in the same order, as the table
+  // drawn only when it was computed from this exact table (same scores, same teams in the same order)
+  const fingerprint = useMemo(() => results ? matchupsFingerprint(results) : '', [results]);
   const validation = results && loadedValidation
-    && validationMatchesTeams(loadedValidation, results.teams.map(t => t.id)) ? loadedValidation : undefined;
+    && validationMatchesTeams(loadedValidation, results.teams.map(t => t.id), fingerprint) ? loadedValidation : undefined;
 
   // full color at the edge only the top 2% of pairings exceed, so one outlier doesn't wash out the grid
   const colorScale = useMemo(() => {

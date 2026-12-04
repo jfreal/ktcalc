@@ -12,6 +12,19 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
+// Same hash as matchupsFingerprint in src/matchup/MatchupAnalysis.ts (MatchupAnalysis.test.ts checks
+// the two agree on the committed files). The page draws these figures only when it matches the
+// matchups.json it loaded, so figures from an older table are never shown under a newer one.
+function matchupsFingerprint(results) {
+  const text = JSON.stringify(results);
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}
+
 const MIN_GAMES_PER_PAIRING = 40; // below this a pairing's real win rate is mostly luck
 const TOP_EDGES = 30;
 
@@ -23,6 +36,7 @@ if (!gamesPath) {
 
 const dataDir = path.join(__dirname, '..', 'public', 'data');
 const model = JSON.parse(fs.readFileSync(path.join(dataDir, 'matchups.json'), 'utf8'));
+const modelFingerprint = matchupsFingerprint(model);
 const roster = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'matchup', 'data', 'factions.json'), 'utf8'));
 const real = JSON.parse(zlib.gunzipSync(fs.readFileSync(gamesPath)).toString('utf8'));
 
@@ -272,6 +286,8 @@ const sameDirection = biggest.filter((i) => Math.sign(shootEdge[i]) === Math.sig
 const out = {
   // the table's team order; the page checks it against matchups.json before drawing any chart
   teamIds: ids,
+  // the table these figures were computed from; the page draws them only when this matches
+  modelFingerprint,
   source: { site: 'https://skillteam.org', name: 'Kill Team Stars and Celebrities' },
   games: teamGames.reduce((sum, v) => sum + v, 0) / 2,
   from: firstDate,
