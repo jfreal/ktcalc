@@ -7,15 +7,40 @@ import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// Default install locations on Windows. Edge is Chromium and speaks the same DevTools protocol,
+// so it is the last resort on a machine without Chrome.
+function windowsCandidates() {
+  if (process.platform !== 'win32') return [];
+  const roots = [
+    process.env.PROGRAMFILES,
+    process.env['PROGRAMFILES(X86)'],
+    process.env.LOCALAPPDATA,
+  ].filter(Boolean);
+  const apps = [
+    ['Google', 'Chrome', 'Application', 'chrome.exe'],
+    ['Chromium', 'Application', 'chrome.exe'],
+    ['Microsoft', 'Edge', 'Application', 'msedge.exe'],
+  ];
+  return apps.flatMap((app) => roots.map((root) => path.join(root, ...app)));
+}
+
+// Git Bash hands Node POSIX paths (/c/Program Files/...), which Node on Windows reads as C:\c\...
+function nativePath(p) {
+  if (!p || process.platform !== 'win32') return p;
+  const m = /^\/([a-zA-Z])(\/.*)?$/.exec(p);
+  return m ? `${m[1].toUpperCase()}:${m[2] || '/'}` : p;
+}
+
 export function findChrome() {
   const candidates = [
-    process.env.CHROME_PATH,
+    nativePath(process.env.CHROME_PATH),
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     '/Applications/Chromium.app/Contents/MacOS/Chromium',
     '/usr/bin/google-chrome-stable',
     '/usr/bin/google-chrome',
     '/usr/bin/chromium',
     '/usr/bin/chromium-browser',
+    ...windowsCandidates(),
   ].filter(Boolean);
 
   for (const candidate of candidates) {
@@ -24,7 +49,10 @@ export function findChrome() {
 
   for (const name of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) {
     try {
-      const found = execFileSync('which', [name], { encoding: 'utf8' }).trim();
+      const found = execFileSync('which', [name], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'], // a miss prints the whole PATH to stderr
+      }).trim();
       if (found) return found;
     } catch {
       // try the next name
@@ -95,6 +123,15 @@ export async function launchChrome({ userDataDir, pidFile }) {
 
 export function stopChrome(pid) {
   if (!pid) return;
+  if (process.platform === 'win32') {
+    // No process groups on Windows: kill the browser's whole native tree (renderer, GPU, utility).
+    try {
+      execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
+      return;
+    } catch {
+      // already gone, or taskkill unavailable; fall through
+    }
+  }
   try {
     process.kill(-pid, 'SIGTERM');
   } catch {
