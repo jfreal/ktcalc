@@ -91,6 +91,9 @@ export type WeaponProfile = {
 // it as that operative's shooting makes pistol-and-blade teams look like gunlines.
 export const MIN_SHOOTING_RANGE = 6;
 
+// Accurate from several sources adds up, but never past 2.
+export const MAX_ACCURATE = 2;
+
 // Rules that change nothing about a single attack's dice or damage.
 const NO_EFFECT_RULE = /^(Range|Heavy|Silent|Seek|Hot|Stun|Concealed Position|PSYCHIC|Limited)/;
 
@@ -290,7 +293,7 @@ export function attackerModel(p: WeaponProfile, wounds?: number): Model {
   m.apx = p.piercing; // the engine's apx is Piercing, px is Piercing Crits
   m.px = p.piercingCrits;
   m.lethal = p.lethal;
-  m.autoNorms = Math.min(p.accurate, p.atk);
+  m.autoNorms = Math.min(p.accurate, MAX_ACCURATE, p.atk);
   m.normsToCrits = p.normsToCrits;
   m.reroll = rerollFor(p);
   if (wounds !== undefined) {
