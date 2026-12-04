@@ -1,0 +1,99 @@
+/* Team matchup page (see MatchupPage.tsx). Scoped to .Matchup so nothing leaks into the calculator. */
+
+.Matchup {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 20px 16px 8px;
+  color: var(--matchup-ink);
+  font-size: 14px;
+}
+
+.Matchup h1 { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
+.Matchup h2 { font-size: 16px; font-weight: 700; margin: 28px 0 8px; }
+.Matchup-lede { max-width: 760px; color: var(--matchup-body); line-height: 1.55; margin: 0 0 12px; }
+
+.Matchup-draft {
+  max-width: 760px;
+  border: 1px solid var(--matchup-border);
+  background: var(--matchup-strip);
+  padding: 8px 12px;
+  margin: 0 0 16px;
+  line-height: 1.5;
+}
+
+.Matchup-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  align-items: flex-end;
+  padding: 10px 12px;
+  border: 1px solid var(--matchup-border);
+  background: var(--matchup-subtle);
+}
+.Matchup-controls label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 600; margin: 0; }
+.Matchup-controls select { font-size: 14px; padding: 4px 6px; min-width: 200px; max-width: 100%; }
+.Matchup-help { font-size: 13px; color: var(--matchup-muted); margin: 8px 0 0; }
+
+.Matchup-pair { display: flex; flex-wrap: wrap; gap: 16px 24px; }
+.Matchup-pair > section { flex: 1 1 340px; min-width: 0; }
+
+.Matchup-tableWrap { overflow-x: auto; border: 1px solid var(--matchup-border); }
+.Matchup table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.Matchup th, .Matchup td { padding: 3px 8px; text-align: right; white-space: nowrap; }
+.Matchup th:first-child, .Matchup td:first-child { text-align: left; }
+.Matchup thead th { background: var(--matchup-subtle); border-bottom: 1px solid var(--matchup-border); font-size: 12px; }
+.Matchup tbody tr:nth-child(odd) { background: var(--matchup-zebra); }
+.Matchup caption { caption-side: top; text-align: left; font-weight: 700; color: var(--matchup-ink); padding: 0 0 4px; }
+
+.Matchup-teamButton {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--matchup-link);
+  text-align: left;
+  cursor: pointer;
+}
+.Matchup-teamButton:hover { text-decoration: underline; }
+.Matchup-selectedRow td { font-weight: 700; }
+
+/* The full grid: one small colored cell per pairing. */
+.Matchup-grid { border-collapse: collapse; width: auto; }
+.Matchup .Matchup-grid th, .Matchup .Matchup-grid td { padding: 0; }
+.Matchup .Matchup-grid tbody tr:nth-child(odd) { background: none; }
+.Matchup .Matchup-grid thead th { background: none; border: 0; height: 132px; vertical-align: bottom; }
+.Matchup-gridColHead {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 11px;
+  font-weight: 400;
+  padding: 2px 0;
+  max-height: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.Matchup .Matchup-grid tbody th { font-size: 11px; font-weight: 400; padding-right: 6px; text-align: right; }
+.Matchup-cell { width: 15px; height: 15px; border: 1px solid #fff; }
+.Matchup-cell.is-self { background: var(--matchup-subtle); }
+.Matchup-cell.is-highlight { outline: 2px solid var(--matchup-ink); outline-offset: -2px; }
+
+.Matchup-legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--matchup-muted); margin: 6px 0 0; }
+.Matchup-legendBar { width: 160px; height: 10px; border: 1px solid var(--matchup-border); }
+
+.Matchup-notes { max-width: 760px; line-height: 1.55; color: var(--matchup-body); }
+.Matchup-notes li { margin-bottom: 6px; }
+ol.Matchup-notes { padding-left: 22px; }
+p.Matchup-notes { margin: 0 0 10px; }
+.Matchup-error { color: var(--matchup-error); }
+
+.Matchup-scatter { flex: 1 1 320px; min-width: 0; max-width: 460px; margin: 0; }
+.Matchup-scatter figcaption { font-weight: 700; color: var(--matchup-ink); padding: 0 0 4px; }
+.Matchup-scatter svg { display: block; width: 100%; height: auto; border: 1px solid var(--matchup-border); }
+.Matchup-axis { stroke: var(--matchup-border); stroke-width: 1; }
+.Matchup-dot { fill: var(--matchup-link); fill-opacity: 0.4; stroke: #fff; stroke-width: 1; }
+.Matchup-dot:hover { fill-opacity: 1; }
+.Matchup-trend { stroke: var(--matchup-ink); stroke-width: 2; }
+.Matchup-tick { font-size: 10px; fill: var(--matchup-muted); }
+.Matchup-axisLabel { font-size: 11px; fill: var(--matchup-body); }
+.Matchup-bar { fill: var(--matchup-link); fill-opacity: 0.75; }
+.Matchup-bar:hover { fill-opacity: 1; }
+.Matchup-dotLabel { font-size: 10px; fill: var(--matchup-ink); paint-order: stroke; stroke: #fff; stroke-width: 3px; }

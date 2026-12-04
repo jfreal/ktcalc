@@ -35,6 +35,13 @@ export const notes: DocLink[] = [
       + 'locking it, where another effect would have left it promotable \u2014 so the promotion is stranded.',
   },
   {
+    title: 'Team matchups: who counters whom',
+    href: '/matchups',
+    blurb:
+      'Every kill team scored against every other through the shoot and fight engines, with the matchup edge '
+      + 'separated from general team strength.',
+  },
+  {
     title: 'Comparing weapons by power level',
     href: '/rules/weapon-balance',
     blurb:

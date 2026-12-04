@@ -8,6 +8,9 @@
 - [Shooting calculator](https://ktcalc.com/?view=shoot): odds for ranged attacks given BS, attacks, weapon rules, cover, and target save/wounds.
 - [Fighting calculator](https://ktcalc.com/fight/): odds for melee combat resolution between two fighters.
 
+## Analysis
+- [Team matchups](https://ktcalc.com/matchups/): every Kill Team 2024 team scored against every other through the shoot and fight engines, with the matchup-specific edge separated from general team strength.
+
 ## Reference
 - [How it works](https://ktcalc.com/help/): guide to using the calculators and reading results.
 - [Combat rules](https://ktcalc.com/rules/combat/): how the combat math is modeled.

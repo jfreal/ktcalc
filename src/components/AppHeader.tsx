@@ -27,6 +27,7 @@ const AppHeader = (props: AppHeaderProps) => {
   const activeView = props.onCalculator ? getCalculatorView(location.pathname, params.get('view')) : null;
   // Segment match, so a route like /helpful never marks the help link active.
   const onHelp = location.pathname === '/help' || location.pathname.startsWith('/help/');
+  const onMatchups = location.pathname === '/matchups' || location.pathname.startsWith('/matchups/');
 
   // Real links, not buttons, so crawlers can follow the header to /fight/
   // (a button's onClick is invisible to them, which left /fight/ orphaned).
@@ -88,6 +89,14 @@ const AppHeader = (props: AppHeaderProps) => {
           'Multiple people targeted.',
         )*/}
       </div>
+      <Link
+        to="/matchups"
+        className={'AppHeader-help' + (onMatchups ? ' is-active' : '')}
+        aria-current={onMatchups ? 'page' : undefined}
+        title="Kill team vs kill team matchup table"
+      >
+        Matchups
+      </Link>
       <Link
         to="/help"
         className={'AppHeader-help' + (onHelp ? ' is-active' : '')}

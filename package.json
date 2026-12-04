@@ -42,6 +42,7 @@
     "include": [
       "/",
       "/fight",
+      "/matchups",
       "/help",
       "/rules/combat",
       "/rules/fight",
