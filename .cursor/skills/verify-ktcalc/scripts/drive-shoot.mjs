@@ -148,7 +148,13 @@ async function waitFor(cdp, expression, label, timeoutMs = 20000) {
 
 async function main() {
   mkdirSync(artifacts, { recursive: true });
-  execFileSync(path.join(here, 'doctor.sh'), { stdio: 'inherit' });
+  // Windows can't execute a .sh file directly (spawn fails with EFTYPE), so hand it to bash there.
+  const doctor = path.join(here, 'doctor.sh');
+  if (process.platform === 'win32') {
+    execFileSync('bash', [doctor], { stdio: 'inherit' });
+  } else {
+    execFileSync(doctor, { stdio: 'inherit' });
+  }
   const port = readPort();
   const url = `http://127.0.0.1:${port}/`;
 

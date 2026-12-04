@@ -12,7 +12,7 @@ ktcalc is a client-side React SPA. A user opens it in a browser, edits shooting 
 ## Prerequisites
 
 - Node.js and npm, then `npm ci` from the repo root (same setup as the README).
-- Google Chrome or Chromium on `PATH`, or `CHROME_PATH` set to the browser binary. macOS usually has `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`. The drive script uses the system browser through the DevTools protocol. It does not add an npm dependency.
+- Google Chrome or Chromium on `PATH`, or `CHROME_PATH` set to the browser binary. macOS usually has `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`. On Windows, run the helpers from Git Bash; the drive script finds Chrome (or, failing that, Edge) in its default install folder. The drive script uses the system browser through the DevTools protocol. It does not add an npm dependency.
 - `curl` and `lsof` (both ship with macOS; install `lsof` on Linux if doctor warns that it skipped the port-ownership check).
 - No environment variables are required to boot the app. Do not put tokens or `.env` values in evidence. The dev server log may mention a Create React App babel-preset warning; that warning is expected and is not a failed compile.
 

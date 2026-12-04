@@ -7,6 +7,23 @@ import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// Default install locations on Windows. Edge is Chromium and speaks the same DevTools protocol,
+// so it is the last resort on a machine without Chrome.
+function windowsCandidates() {
+  if (process.platform !== 'win32') return [];
+  const roots = [
+    process.env.PROGRAMFILES,
+    process.env['PROGRAMFILES(X86)'],
+    process.env.LOCALAPPDATA,
+  ].filter(Boolean);
+  const apps = [
+    ['Google', 'Chrome', 'Application', 'chrome.exe'],
+    ['Chromium', 'Application', 'chrome.exe'],
+    ['Microsoft', 'Edge', 'Application', 'msedge.exe'],
+  ];
+  return apps.flatMap((app) => roots.map((root) => path.join(root, ...app)));
+}
+
 export function findChrome() {
   const candidates = [
     process.env.CHROME_PATH,
@@ -16,6 +33,7 @@ export function findChrome() {
     '/usr/bin/google-chrome',
     '/usr/bin/chromium',
     '/usr/bin/chromium-browser',
+    ...windowsCandidates(),
   ].filter(Boolean);
 
   for (const candidate of candidates) {
@@ -24,7 +42,10 @@ export function findChrome() {
 
   for (const name of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) {
     try {
-      const found = execFileSync('which', [name], { encoding: 'utf8' }).trim();
+      const found = execFileSync('which', [name], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'], // a miss prints the whole PATH to stderr
+      }).trim();
       if (found) return found;
     } catch {
       // try the next name
