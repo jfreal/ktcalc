@@ -29,6 +29,7 @@ export type MatchupResults = {
 // scripts/validate-matchups.js). Every number under strength and edge is a correlation: 0 means no
 // link with the real results, 1 a perfect one.
 export type MatchupValidation = {
+  teamIds?: string[]; // the team order every index below refers to
   source: { site: string; name: string };
   games: number;
   from: string;
@@ -142,4 +143,13 @@ export function tableFor(results: MatchupResults, metric: MetricId, scenario: Sc
     case 'meleeNet': return results.melee.net;
     case 'meleeKill': return results.melee.kill;
   }
+}
+
+// The validation file and the table are regenerated separately (the table takes about 21 minutes).
+// Its charts index teams by position, so they are only drawn when both files list the same teams
+// in the same order; otherwise a chart would put the wrong names on its dots.
+export function validationMatchesTeams(validation: MatchupValidation, teamIds: string[]): boolean {
+  const ids = validation.teamIds;
+  return !!ids && ids.length === teamIds.length && ids.every((id, i) => id === teamIds[i])
+    && validation.teams.length === teamIds.length;
 }

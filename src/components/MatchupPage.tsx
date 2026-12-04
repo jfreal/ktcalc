@@ -14,6 +14,7 @@ import {
   scenarioLabels,
   tableFor,
   teamDisplayName,
+  validationMatchesTeams,
 } from 'src/matchup/MatchupAnalysis';
 import * as T from 'src/theme';
 
@@ -206,7 +207,7 @@ const MatchupPage: React.FC = () => {
   const [scenario, setScenario] = useState<ScenarioId>('cards');
   const [selected, setSelected] = useState(0);
   // optional: the page is complete without it, so a failed load just hides the section
-  const [validation, setValidation] = useState<MatchupValidation | undefined>(undefined);
+  const [loadedValidation, setValidation] = useState<MatchupValidation | undefined>(undefined);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -232,6 +233,9 @@ const MatchupPage: React.FC = () => {
   const table = useMemo(() => results ? tableFor(results, metric, scenario) : [], [results, metric, scenario]);
   const d = useMemo(() => decompose(table), [table]);
   const names = useMemo(() => results ? results.teams.map(t => teamDisplayName(t.name)) : [], [results]);
+  // drawn only when it was written for the same teams, in the same order, as the table
+  const validation = results && loadedValidation
+    && validationMatchesTeams(loadedValidation, results.teams.map(t => t.id)) ? loadedValidation : undefined;
 
   // full color at the edge only the top 2% of pairings exceed, so one outlier doesn't wash out the grid
   const colorScale = useMemo(() => {
@@ -494,12 +498,21 @@ const MatchupPage: React.FC = () => {
                 Games are won on objectives; kills are one part of the score.
               </p>
               <p className="Matchup-help">
-                Two attempts to do better did not. Counting a whole team&rsquo;s shooting (every shooter fires once,
-                as a share of the enemy team) matches real games worse than one shot does. A likely reason: big
-                teams rarely get every gun a target. Mixing shooting and melee with the weights that best fit real games, then
-                scoring the mix on teams left out of the fit, does no better than the plain shooting number. The
-                last row is the limit: real results are part luck, so no model can reach 1. The gap between that row
-                and the rest is what dice maths alone does not explain.
+                Two more attempts. Counting a whole team&rsquo;s shooting (every shooter fires once, as a share of
+                the enemy team) matches real kill scores{' '}
+                {validation.wholeTeam.shootVsKills < validation.strength.shootVsKills ? 'worse' : 'no worse'} than
+                one shot does ({validation.wholeTeam.shootVsKills.toFixed(2)} against{' '}
+                {validation.strength.shootVsKills.toFixed(2)}). A likely reason: big teams rarely get every gun a
+                target. Mixing shooting and melee with the weights that best fit real games, then scoring the mix
+                on teams left out of the fit, does{' '}
+                {validation.fit.kills.heldOutTeams > validation.strength.shootVsKills ? 'slightly better' : 'no better'}{' '}
+                than the plain shooting number for kill scores ({validation.fit.kills.heldOutTeams.toFixed(2)} against{' '}
+                {validation.strength.shootVsKills.toFixed(2)}). For wins it{' '}
+                {validation.fit.wins.heldOutTeams > Math.max(validation.strength.shootVsWins, validation.strength.meleeVsWins)
+                  ? 'does a little better than shooting or melee alone' : 'does no better than the better of shooting and melee'}{' '}
+                ({validation.fit.wins.heldOutTeams.toFixed(2)}), still far from the limit in the last row: real
+                results are part luck, so no model can reach 1. The gap between that row and the rest is what dice
+                maths alone does not explain.
               </p>
             </>
           )}

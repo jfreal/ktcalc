@@ -8,7 +8,7 @@ import {
   MatchupScorer,
   RawFaction,
   buildFieldedTeam,
-  parseWeapon,
+  operativeWeapons,
   scenarios,
   skippedEffects,
 } from 'src/matchup/Matchup';
@@ -59,8 +59,8 @@ maybeDescribe('matchup matrix', () => {
     const unknownRules = new Map<string, number>();
     for (const faction of factions) {
       for (const op of faction.operatives) {
-        for (const w of op.weapons) {
-          for (const rule of parseWeapon(w).unknownRules) {
+        for (const w of operativeWeapons(op)) {
+          for (const rule of w.unknownRules) {
             unknownRules.set(rule, (unknownRules.get(rule) ?? 0) + 1);
           }
         }

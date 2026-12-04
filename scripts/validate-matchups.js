@@ -48,14 +48,23 @@ const mean = (values) => values.reduce((sum, v) => sum + v, 0) / values.length;
 // games[a][b]: games team a played against team b (every game appears once from each side)
 const games = grid(), wins = grid(), killDiff = grid();
 const tacDiff = grid();
+// Not every game records kill or tac-op scores: each average divides by the games that did.
+const killGames = grid(), tacGames = grid();
 // win rate by how many kill points a player finished ahead or behind, from -MAX_KILL_GAP to +MAX_KILL_GAP
 const MAX_KILL_GAP = 4;
 const byKillGap = Array.from({ length: 2 * MAX_KILL_GAP + 1 }, () => ({ rows: 0, won: 0 }));
 const winsSquared = grid(), killDiffSquared = grid(); // for how much one game's result varies
 let firstDate = '9999', lastDate = '0000';
+const unmapped = new Map(); // game-log faction name the table has no team for -> games skipped
 for (const g of real.games) {
   const a = teamIndex(g.faction), b = teamIndex(g.opponent);
-  if (a === undefined || b === undefined || a === b) continue;
+  if (a === undefined || b === undefined) {
+    for (const [index, name] of [[a, g.faction], [b, g.opponent]]) {
+      if (index === undefined) unmapped.set(name, (unmapped.get(name) || 0) + 1);
+    }
+    continue;
+  }
+  if (a === b) continue;
   games[a][b] += 1;
   const won = g.result === 'WIN' ? 1 : g.result === 'DRAW' ? 0.5 : 0;
   wins[a][b] += won;
@@ -63,20 +72,36 @@ for (const g of real.games) {
   if (typeof g.kill === 'number' && typeof g.oppKill === 'number') {
     killDiff[a][b] += g.kill - g.oppKill;
     killDiffSquared[a][b] += (g.kill - g.oppKill) ** 2;
+    killGames[a][b] += 1;
     const bucket = byKillGap[Math.max(-MAX_KILL_GAP, Math.min(MAX_KILL_GAP, g.kill - g.oppKill)) + MAX_KILL_GAP];
     bucket.rows += 1;
     bucket.won += won;
   }
-  if (typeof g.tac === 'number' && typeof g.oppTac === 'number') tacDiff[a][b] += g.tac - g.oppTac;
+  if (typeof g.tac === 'number' && typeof g.oppTac === 'number') {
+    tacDiff[a][b] += g.tac - g.oppTac;
+    tacGames[a][b] += 1;
+  }
   if (g.date < firstDate) firstDate = g.date;
   if (g.date > lastDate) lastDate = g.date;
 }
 
+// A faction name the table can't place drops its games from every number below, so say which.
+if (unmapped.size > 0) {
+  console.warn('Skipped games with a faction name that matches no team (a team the table does not have, or a renamed one to add to ALIASES):');
+  for (const [name, count] of [...unmapped].sort((x, y) => y[1] - x[1])) console.warn(`  ${name}: ${count}`);
+}
+
 const rowTotal = (m, i) => m[i].reduce((sum, v) => sum + v, 0);
 const teamGames = ids.map((_, i) => rowTotal(games, i));
+// A team with no games would average to NaN and poison every correlation that includes it.
+const noGames = ids.filter((_, i) => teamGames[i] === 0 || rowTotal(killGames, i) === 0 || rowTotal(tacGames, i) === 0);
+if (noGames.length > 0) {
+  console.error(`No real games with results and scores for: ${noGames.join(', ')}. Map their game-log names in ALIASES.`);
+  process.exit(1);
+}
 const teamWinRate = ids.map((_, i) => rowTotal(wins, i) / teamGames[i]);
-const teamKillDiff = ids.map((_, i) => rowTotal(killDiff, i) / teamGames[i]);
-const teamTacDiff = ids.map((_, i) => rowTotal(tacDiff, i) / teamGames[i]);
+const teamKillDiff = ids.map((_, i) => rowTotal(killDiff, i) / rowTotal(killGames, i));
+const teamTacDiff = ids.map((_, i) => rowTotal(tacDiff, i) / rowTotal(tacGames, i));
 // average wounds across the operatives on each team's datacards
 const rosterById = new Map(roster.factions.map((f) => [f.id, f]));
 const teamWounds = ids.map((id) => mean(rosterById.get(id).operatives.map((o) => o.wounds)));
@@ -111,16 +136,17 @@ const pairings = [];
 for (let a = 0; a < n; a++) {
   for (let b = a + 1; b < n; b++) {
     const played = games[a][b];
-    if (played < MIN_GAMES_PER_PAIRING) continue;
+    const killPlayed = killGames[a][b], tacPlayed = tacGames[a][b];
+    if (played < MIN_GAMES_PER_PAIRING || killPlayed < 2 || tacPlayed < 1) continue;
     const winRate = wins[a][b] / played;
-    const kills = killDiff[a][b] / played;
-    // how far luck alone moves this pairing's average: one game's variance over the games played
-    const luck = (sumOfSquares, average) => (sumOfSquares / played - average ** 2) / (played - 1);
+    const kills = killDiff[a][b] / killPlayed;
+    // how far luck alone moves this pairing's average: one game's variance over the games behind it
+    const luck = (sumOfSquares, average, count) => (sumOfSquares / count - average ** 2) / (count - 1);
     pairings.push({
       a, b, played, winRate, kills,
-      tac: tacDiff[a][b] / played,
-      winLuck: luck(winsSquared[a][b], winRate),
-      killLuck: luck(killDiffSquared[a][b], kills),
+      tac: tacDiff[a][b] / tacPlayed,
+      winLuck: luck(winsSquared[a][b], winRate, played),
+      killLuck: luck(killDiffSquared[a][b], kills, killPlayed),
       winResidual: winRate - (0.5 + (teamWinRate[a] - teamWinRate[b]) / 2),
       killResidual: kills - (teamKillDiff[a] - teamKillDiff[b]) / 2,
     });
@@ -241,6 +267,8 @@ const biggest = pairings.map((_, i) => i)
 const sameDirection = biggest.filter((i) => Math.sign(shootEdge[i]) === Math.sign(pairings[i].winResidual)).length;
 
 const out = {
+  // the table's team order; the page checks it against matchups.json before drawing any chart
+  teamIds: ids,
   source: { site: 'https://skillteam.org', name: 'Kill Team Stars and Celebrities' },
   games: teamGames.reduce((sum, v) => sum + v, 0) / 2,
   from: firstDate,

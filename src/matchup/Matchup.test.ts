@@ -13,6 +13,7 @@ import {
   attackerModel,
   buildFieldedTeam,
   buildShootModels,
+  operativeWeapons,
   parseWeapon,
   scoreShot,
 } from 'src/matchup/Matchup';
@@ -107,6 +108,52 @@ describe('scoreShot', () => {
     expect(atk.abilities.has(Ability.Rending)).toBe(false);
   });
 
+  it('Sturdy also stops a Grudge token turning a normal hit into a crit', () => {
+    const grudged = applyAttackerEffect(parseWeapon(weapon()), registry.attacker.grudge_token);
+    expect(grudged.normsToCrits).toBe(1);
+    const [atk, def] = buildShootModels(grudged, target, [registry.defender.sturdy], false);
+    expect(atk.normsToCrits).toBe(0);
+    // with no crits possible, the only damage values are multiples of the normal damage (3)
+    for (const [dmg, prob] of calcDmgProbs(atk, def)) {
+      if (prob > 0) expect(dmg % 3).toBe(0);
+    }
+  });
+
+  it('Disgustingly Resilient rolls only for hits that deal 3 or more themselves', () => {
+    const resilient = [registry.defender.disgustingly_resilient];
+    // Frag grenade numbers, 2 normal / 4 critical: only the crits qualify
+    const frag = parseWeapon(weapon({ name: 'Frag', normal_dmg: 2, crit_dmg: 4 }));
+    const [, fragDef] = buildShootModels(frag, target, resilient, false);
+    expect([fragDef.fnp, fragDef.fnpMinDmg]).toEqual([4, 3]);
+    expect(scoreShot(frag, target, resilient).dmgShare).toBeLessThan(scoreShot(frag, target).dmgShare);
+
+    // 4 normal / 2 critical: the crits must not roll. Lethal 2+ makes every hit a crit, so the
+    // reduction changes nothing.
+    const allCrits = parseWeapon(weapon({ normal_dmg: 4, crit_dmg: 2, rules: ['Lethal 2+'] }));
+    expect(scoreShot(allCrits, target, resilient).dmgShare).toBeCloseTo(scoreShot(allCrits, target).dmgShare, 10);
+  });
+
+  it('a once-per-battle protection is not there again for the second shot', () => {
+    const hardy = [registry.defender.hardy];
+    let expected = 0;
+    for (const inCover of [false, true]) {
+      const [atk, def] = buildShootModels(bolter, target, hardy, inCover);
+      const [atk2, def2] = buildShootModels(bolter, target, [], inCover);
+      const first = calcDmgProbs(atk, def), second = calcDmgProbs(atk2, def2);
+      for (const [d1, p1] of first) {
+        for (const [d2, p2] of second) {
+          if (d1 + d2 >= 12) expected += p1 * p2 / 2;
+        }
+      }
+    }
+    const score = scoreShot(bolter, target, hardy);
+    expect(score.kill2).toBeCloseTo(expected, 10);
+    expect(score.kill2).toBeGreaterThan(0);
+    // an every-turn protection (Just a Scratch on normals, no once-per-battle note) applies to both shots
+    expect(scoreShot(bolter, target, [registry.defender.just_a_scratch]).kill2)
+      .toBeLessThanOrEqual(score.kill2);
+  });
+
   it('every defender effect in the data leaves the score between 0 and 1', () => {
     for (const effect of Object.values(registry.defender)) {
       const score = scoreShot(parseWeapon(weapon({ rules: ['Piercing 1', 'Lethal 5+'] })), target, [effect]);
@@ -121,6 +168,18 @@ describe('applyAttackerEffect', () => {
     const pistol = parseWeapon(weapon({ is_pistol: true }));
     expect(applyAttackerEffect(pistol, registry.attacker.foregrip).accurate).toBe(0);
     expect(applyAttackerEffect(parseWeapon(weapon()), registry.attacker.foregrip).accurate).toBe(1);
+  });
+
+  it('keeps Hand of the Archon melee and splinter effects off the guns they do not modify', () => {
+    const darkLance = parseWeapon(weapon({ name: 'Dark lance', atk: 4 }));
+    for (const id of ['wicked_blades', 'blade_artists', 'toxin_coating', 'refined_poison']) {
+      expect(applyAttackerEffect(darkLance, registry.attacker[id])).toBe(darkLance);
+    }
+    const splinter = parseWeapon(weapon({ name: 'Splinter rifle', normal_dmg: 2 }));
+    expect(applyAttackerEffect(splinter, registry.attacker.refined_poison).normDmg).toBe(3);
+    const blades = parseWeapon(weapon({ name: 'Array of blades', kind: 'melee' }));
+    expect(applyAttackerEffect(blades, registry.attacker.wicked_blades).atk).toBe(5);
+    expect(applyAttackerEffect(blades, registry.attacker.blade_artists).abilities).toContain(Ability.Rending);
   });
 
   it('applies both halves of a composite effect', () => {
@@ -149,6 +208,22 @@ describe('fielded teams', () => {
     const team = buildFieldedTeam(xv26, fieldedTeams[xv26.id].models, registry);
     const kauyon = team.attackerPloys.filter(e => e.group === 'kauyon').map(e => e.id);
     expect(kauyon).toEqual(['kauyon_accurate_1']);
+  });
+
+  it('fixes ranged and melee tags the source data has backwards', () => {
+    const operative = (id: string) => factions.flatMap(f => f.operatives).find(o => o.id === id)!;
+    const melee = (id: string) => operativeWeapons(operative(id)).filter(w => w.melee).map(w => w.name);
+    const ranged = (id: string) => operativeWeapons(operative(id)).filter(w => !w.melee).map(w => w.name);
+    // a ranged profile listed again as "melee" is dropped, not fought with
+    expect(melee('hi-technomancer')).toEqual(['Staff of light (melee)']);
+    expect(ranged('hi-technomancer')).toContain('Staff of light');
+    expect(melee('hc-ranger-gunner')).toEqual(['Gun butt']);
+    expect(melee('aq-trooper')).toEqual(['Fists']);
+    // a stave with Shock is a melee weapon, not a gun
+    expect(melee('ws-rune-priest-skjald')).toContain('Runic stave');
+    expect(ranged('ws-rune-priest-skjald')).not.toContain('Runic stave');
+    // a weapon named "(melee)" stays melee even when its numbers match the ranged profile
+    expect(melee('nov-exactor')).toContain('Neural whips (melee)');
   });
 
   it('leaves point-blank pistols out of the shooting pool', () => {

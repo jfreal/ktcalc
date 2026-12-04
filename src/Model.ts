@@ -18,6 +18,7 @@ export default class Model {
   public lethal: number; // fight and shoot-attack; 0 means default of crit on 6+; can be 7 to force never-crit
   public hardyx: number; // shoot-defense, like Lethal
   public fnp: number; // fight and shoot-def; Feel No Pain: roll once per hit, on given number or better, reduce that hit's damage by 1
+  public fnpMinDmg: number; // shoot-def; FNP only rolls for a hit whose own damage is at least this (0 = every hit; not applied with Saintly Relics)
   public saintlyRelics: number; // fight and shoot-def; SaintlyRelics mode: 0=off, 1=normal (1 D6), 2=inspiring (2 D6)
   public autoNorms: number; // all
   public autoCrits: number; // all
@@ -46,6 +47,7 @@ export default class Model {
     this.hardyx = 0;
     this.wounds = 12;
     this.fnp = 0;
+    this.fnpMinDmg = 0;
     this.saintlyRelics = 0;
     this.autoNorms = 0;
     this.autoCrits = 0;

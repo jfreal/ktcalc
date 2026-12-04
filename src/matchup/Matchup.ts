@@ -207,11 +207,22 @@ export function effectAppliesToOperative(effect: Effect, operativeId: string): b
   return !filter || filter.test(operativeId);
 }
 
+// Effects the source data limits to certain weapons only in its prose note, with no flag for it.
+// Melee-only effects never apply to a shooting profile; the others name the weapons they modify.
+const MELEE_ONLY_EFFECTS = new Set(['blade_artists', 'toxin_coating']);
+const EFFECT_WEAPONS: Record<string, RegExp> = {
+  wicked_blades: /^array of blades/i,
+  refined_poison: /^(splinter rifle|splinter pistol|splinter cannon|stim-needler|stinger pistol)/i,
+};
+
 export function attackerEffectAllowed(effect: Effect, p: WeaponProfile): boolean {
   if (effect.excludes_pistol && p.pistol) return false;
   if (effect.excludes_torrent && p.torrent) return false;
   if (effect.excludes_grenade_or_bomb && p.grenade) return false;
   if (effect.requires_bolt_weapon && !/bolt/i.test(p.name)) return false;
+  if (MELEE_ONLY_EFFECTS.has(effect.id) && !p.melee) return false;
+  const weapons = EFFECT_WEAPONS[effect.id];
+  if (weapons && !weapons.test(p.name.replace(/\u2011/g, '-'))) return false;
   return true;
 }
 
@@ -334,9 +345,10 @@ export function buildShootModels(
         break;
       case 'damage_reduction_per_die_d6':
         // The engine's Feel No Pain is the same roll: once per hit, on X+ that hit deals 1 less.
-        // It has no per-die damage threshold, so it is only switched on when normal hits qualify.
-        if (p.normDmg >= params.dmg_threshold) {
+        // fnpMinDmg limits the roll to hits whose own damage (normal or critical) reaches the threshold.
+        if (p.normDmg >= params.dmg_threshold || p.critDmg >= params.dmg_threshold) {
           def.fnp = params.d6_threshold;
+          def.fnpMinDmg = params.dmg_threshold;
         }
         break;
       case 'ignore_damage_dice_d6':
@@ -368,6 +380,7 @@ export function buildShootModels(
           p.lethal = 7;
           p.devastating = 0;
           p.piercingCrits = 0;
+          p.normsToCrits = 0; // a normal promoted to a crit (Grudge) would be turned back too
           p.abilities = p.abilities.filter(a =>
             a !== Ability.Rending && a !== Ability.Severe && a !== Ability.Punishing);
         }
@@ -394,28 +407,37 @@ export type ShootScore = {
   kill2: number; // chance two shots kill
 };
 
-function scoreOneShot(atk: Model, def: Model, wounds: number): ShootScore {
-  const dmgs = calcDmgProbs(atk, def);
-  let dmgShare = 0, kill1 = 0, kill2 = 0;
-  for (const [dmg, prob] of dmgs) {
-    dmgShare += Math.min(dmg, wounds) / wounds * prob;
-    if (dmg >= wounds) kill1 += prob;
-    for (const [dmg2, prob2] of dmgs) {
-      if (dmg + dmg2 >= wounds) kill2 += prob * prob2;
-    }
-  }
-  return { dmgShare, kill1, kill2 };
+// A protection the defender can use once per battle (Iron Halo, Hardy, Vile Blessing) is not
+// there again for the second of two shots. The source data says so only in its note.
+export function oncePerBattle(effect: Effect): boolean {
+  return /once[- ]per[- ]battle|once\/battle/i.test(`${effect.label} ${effect.note ?? ''}`);
 }
 
 // One shot, averaged over the target being in cover and in the open.
+//
+// kill2 is the first shot with every protection and the second without the once-per-battle ones:
+// the defender spends it on the first shot. That is exact when the first shot lands a hit the
+// protection can be used on, and slightly generous to the attacker when it lands none (the
+// protection would still be there for the second shot).
 export function scoreShot(profile: WeaponProfile, target: Target, defenderEffects: Effect[] = []): ShootScore {
   const total: ShootScore = { dmgShare: 0, kill1: 0, kill2: 0 };
+  const everyTurn = defenderEffects.filter(e => !oncePerBattle(e));
+  const wounds = target.wounds;
   for (const inCover of [false, true]) {
     const [atk, def] = buildShootModels(profile, target, defenderEffects, inCover);
-    const score = scoreOneShot(atk, def, target.wounds);
-    total.dmgShare += score.dmgShare / 2;
-    total.kill1 += score.kill1 / 2;
-    total.kill2 += score.kill2 / 2;
+    const first = calcDmgProbs(atk, def);
+    let second = first;
+    if (everyTurn.length < defenderEffects.length) {
+      const [atk2, def2] = buildShootModels(profile, target, everyTurn, inCover);
+      second = calcDmgProbs(atk2, def2);
+    }
+    for (const [dmg, prob] of first) {
+      total.dmgShare += Math.min(dmg, wounds) / wounds * prob / 2;
+      if (dmg >= wounds) total.kill1 += prob / 2;
+      for (const [dmg2, prob2] of second) {
+        if (dmg + dmg2 >= wounds) total.kill2 += prob * prob2 / 2;
+      }
+    }
   }
   return total;
 }
@@ -506,6 +528,36 @@ function onePerGroup(effects: Effect[]): Effect[] {
   });
 }
 
+// The source data lists some ranged weapons a second time tagged "melee": "Staff of light (ranged)",
+// "Arc rifle1", "Hot‑shot lascarbine" with a non-breaking hyphen, and so on. Each copy has the same
+// name (before any bracket) and the same numbers as a ranged weapon on the same card. Left in, it
+// could be picked as the operative's melee weapon and a gun would be scored in a fight. A weapon
+// named "(melee)" is a real melee profile even when its numbers match a ranged one.
+function weaponBaseName(name: string): string {
+  return name.replace(/\u2011/g, '-').replace(/\d+$/, '').replace(/\s*\(.*\)\s*$/, '').trim().toLowerCase();
+}
+
+export function isRangedDuplicate(w: RawWeapon, card: RawWeapon[]): boolean {
+  if (w.kind !== 'melee' || /\(melee\)/i.test(w.name)) {
+    return false;
+  }
+  return card.some(r => r.kind !== 'melee'
+    && weaponBaseName(r.name) === weaponBaseName(w.name)
+    && r.atk === w.atk && r.hit === w.hit && r.normal_dmg === w.normal_dmg && r.crit_dmg === w.crit_dmg);
+}
+
+// Brutal and Shock only exist on melee weapons, so a weapon carrying one with no melee tag
+// (Wolf Scouts' "Runic stave") was mis-tagged in the source data.
+const MELEE_ONLY_RULE = /^(Brutal|Shock)$/;
+
+export function operativeWeapons(op: RawOperative): WeaponProfile[] {
+  return op.weapons
+    .filter(w => !isRangedDuplicate(w, op.weapons))
+    .map(w => (w.kind !== 'melee' && (w.rules ?? []).some(r => MELEE_ONLY_RULE.test(r)))
+      ? parseWeapon({ ...w, kind: 'melee' })
+      : parseWeapon(w));
+}
+
 // models: [operative id without the faction prefix, how many are fielded]
 export function buildFieldedTeam(
   faction: RawFaction,
@@ -518,7 +570,7 @@ export function buildFieldedTeam(
     if (!op) {
       throw new Error(`${faction.id}: no operative "${shortId}"`);
     }
-    const weapons = op.weapons.map(parseWeapon).filter(w => !w.limited && !w.support);
+    const weapons = operativeWeapons(op).filter(w => !w.limited && !w.support);
     const melee = weapons.filter(w => w.melee).sort((a, b) => rawAverageDamage(b) - rawAverageDamage(a))[0];
     return {
       id: op.id,
