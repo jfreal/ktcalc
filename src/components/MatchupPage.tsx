@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 import 'src/components/MatchupPage.css';
 import Seo from 'src/components/Seo';
@@ -231,6 +231,22 @@ const MatchupPage: React.FC = () => {
       .catch(() => undefined);
     return () => controller.abort();
   }, []);
+
+  // The sections arrive after first paint, so the browser's own hash scroll has already missed.
+  // Once they exist, scroll to the one the URL names (#methodology, #real-results, ...).
+  const { hash } = useLocation();
+  const loaded = state.status === 'ok';
+  const validationLoaded = loadedValidation !== undefined;
+  useEffect(() => {
+    if (!loaded || hash.length < 2) return;
+    let id: string;
+    try {
+      id = decodeURIComponent(hash.slice(1));
+    } catch {
+      return;
+    }
+    document.getElementById(id)?.scrollIntoView();
+  }, [loaded, validationLoaded, hash]);
 
   const results = state.status === 'ok' ? state.results : undefined;
   const metricInfo = metrics.find(m => m.id === metric)!;

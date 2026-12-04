@@ -39,7 +39,10 @@ const ALIASES = {
 };
 const ids = model.teams.map((t) => t.id);
 const indexOfId = new Map(ids.map((id, i) => [id, i]));
-const teamIndex = (name) => indexOfId.get(ALIASES[name] || name.toLowerCase().replace(/ /g, '-'));
+// A game with no faction name recorded maps to no team, so it is skipped and reported like any other.
+const teamIndex = (name) => typeof name === 'string'
+  ? indexOfId.get(ALIASES[name] || name.toLowerCase().replace(/ /g, '-'))
+  : undefined;
 
 const n = ids.length;
 const grid = () => ids.map(() => new Array(n).fill(0));
@@ -285,7 +288,7 @@ const out = {
   },
   // win rate by kill-point gap: [gap, win rate, games]; the end rows hold that gap or bigger
   winByKillGap: byKillGap.map((bucket, i) => [
-    i - MAX_KILL_GAP, round(bucket.won / bucket.rows), i === MAX_KILL_GAP ? bucket.rows / 2 : bucket.rows,
+    i - MAX_KILL_GAP, bucket.rows > 0 ? round(bucket.won / bucket.rows) : 0, i === MAX_KILL_GAP ? bucket.rows / 2 : bucket.rows,
   ]),
   // one row per team, in the table's team order: [games, real win rate, real kill-score gap per game,
   // real tac-op gap per game, average wounds on its datacards, model chance to kill in one fight]
