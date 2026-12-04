@@ -24,9 +24,16 @@ function windowsCandidates() {
   return apps.flatMap((app) => roots.map((root) => path.join(root, ...app)));
 }
 
+// Git Bash hands Node POSIX paths (/c/Program Files/...), which Node on Windows reads as C:\c\...
+function nativePath(p) {
+  if (!p || process.platform !== 'win32') return p;
+  const m = /^\/([a-zA-Z])(\/.*)?$/.exec(p);
+  return m ? `${m[1].toUpperCase()}:${m[2] || '/'}` : p;
+}
+
 export function findChrome() {
   const candidates = [
-    process.env.CHROME_PATH,
+    nativePath(process.env.CHROME_PATH),
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     '/Applications/Chromium.app/Contents/MacOS/Chromium',
     '/usr/bin/google-chrome-stable',
@@ -116,6 +123,15 @@ export async function launchChrome({ userDataDir, pidFile }) {
 
 export function stopChrome(pid) {
   if (!pid) return;
+  if (process.platform === 'win32') {
+    // No process groups on Windows: kill the browser's whole native tree (renderer, GPU, utility).
+    try {
+      execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
+      return;
+    } catch {
+      // already gone, or taskkill unavailable; fall through
+    }
+  }
   try {
     process.kill(-pid, 'SIGTERM');
   } catch {

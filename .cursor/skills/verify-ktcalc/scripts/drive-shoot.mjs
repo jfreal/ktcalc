@@ -151,7 +151,8 @@ async function main() {
   // Windows can't execute a .sh file directly (spawn fails with EFTYPE), so hand it to bash there.
   const doctor = path.join(here, 'doctor.sh');
   if (process.platform === 'win32') {
-    execFileSync('bash', [doctor], { stdio: 'inherit' });
+    // Forward slashes: doctor.sh finds common.sh via dirname "${BASH_SOURCE[0]}", which needs a '/'.
+    execFileSync('bash', [doctor.replace(/\\/g, '/')], { stdio: 'inherit' });
   } else {
     execFileSync(doctor, { stdio: 'inherit' });
   }
@@ -263,7 +264,8 @@ async function main() {
     stopChrome(chromePid);
     await sleep(400);
     rmSync(pidFile, { force: true });
-    rmSync(userDataDir, { recursive: true, force: true });
+    // Chrome's helper processes can hold the profile open for a moment after the browser exits (Windows).
+    rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 }
 
