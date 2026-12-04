@@ -43,6 +43,7 @@ describe('MatchupPage', () => {
   });
 
   const validation: MatchupValidation = {
+    teamIds: ['rock', 'paper', 'scissors'],
     source: { site: 'https://example.test/results', name: 'Real Results Site' },
     games: 64024, from: '2024-11-23', to: '2026-11-30', pairings: 525, minGamesPerPairing: 40,
     strength: { shootVsKills: 0.43, meleeVsKills: 0.28, shootVsWins: 0.04, meleeVsWins: 0.19, shootVsTac: -0.35 },
@@ -64,10 +65,10 @@ describe('MatchupPage', () => {
   };
 
   // The page loads two files; the real-results check is optional.
-  function mockData(results: MatchupResults, withValidation = false) {
+  function mockData(results: MatchupResults, withValidation = false, served: MatchupValidation = validation) {
     global.fetch = jest.fn((url: string) => Promise.resolve(
       url.includes('matchup-validation')
-        ? { ok: withValidation, status: withValidation ? 200 : 404, json: () => Promise.resolve(validation) }
+        ? { ok: withValidation, status: withValidation ? 200 : 404, json: () => Promise.resolve(served) }
         : { ok: true, status: 200, json: () => Promise.resolve(results) },
     )) as unknown as typeof fetch;
   }
@@ -142,6 +143,24 @@ describe('MatchupPage', () => {
     expect(row.textContent).toContain('0.04');
     expect(screen.getByRole('link', { name: /Real Results Site/ }).getAttribute('href'))
       .toBe('https://example.test/results');
+  });
+
+  it('hides the real-games sections when the check was written for a different team list', async () => {
+    mockData(fixture(true), true, { ...validation, teamIds: ['rock', 'scissors', 'paper'] });
+    renderPage();
+    await screen.findByRole('table', { name: 'Rock Squad attacking' });
+    await new Promise(resolve => setTimeout(resolve, 0)); // let the second file arrive
+    expect(screen.queryByRole('heading', { name: 'Checked against real games' })).toBeNull();
+  });
+
+  it('limits the fitted-mix sentence to kill scores, and says how it does on wins', async () => {
+    mockData(fixture(true), true);
+    renderPage();
+    await screen.findByRole('heading', { name: 'Checked against real games' });
+    const main = screen.getByRole('main').textContent!.replace(/\s+/g, ' ');
+    // fixture: mix 0.43 vs shooting 0.43 for kills; mix 0.21 vs best single 0.19 for wins
+    expect(main).toContain('does no better than the plain shooting number for kill scores (0.43 against 0.43)');
+    expect(main).toContain('For wins it does a little better than shooting or melee alone (0.21)');
   });
 
   it('shows the whole-team score, the fitted mix scored on left-out teams, and the limit', async () => {
