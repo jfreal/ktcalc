@@ -52,8 +52,8 @@ const meleeDefenders = [
 
 type ShootWep = {
   name: string; atk: number; hit: number; nd: number; cd: number;
-  px?: number;   // Piercing
-  apx?: number;  // Piercing Crits
+  piercing?: number;       // Piercing x: always removes x defence dice
+  piercingCrits?: number;  // Piercing Crits x: removes x defence dice only if a crit is retained
   mwx?: number;  // Devastating
   lethal?: number;
   saturate?: boolean;
@@ -65,29 +65,29 @@ type ShootWep = {
 const shootWeapons: ShootWep[] = [
   { name: 'Autocannon', atk: 5, hit: 3, nd: 5, cd: 6 },
   { name: 'Burst Cannon', atk: 5, hit: 3, nd: 3, cd: 4, reroll: Ability.RerollMostCommonFail },
-  { name: 'Cyclic Ion Raker', atk: 5, hit: 3, nd: 4, cd: 5, px: 1 },
+  { name: 'Cyclic Ion Raker', atk: 5, hit: 3, nd: 4, cd: 5, piercing: 1 },
   { name: 'Flamestorm Cannon', atk: 6, hit: 2, nd: 3, cd: 3 },
   { name: 'Havoc Launcher', atk: 4, hit: 3, nd: 4, cd: 6 },
-  { name: 'Heavy Bolter', atk: 5, hit: 3, nd: 4, cd: 5, apx: 1 },
+  { name: 'Heavy Bolter', atk: 5, hit: 3, nd: 4, cd: 5, piercingCrits: 1 },
   { name: 'Heavy Flamer', atk: 5, hit: 2, nd: 3, cd: 3, saturate: true },
   { name: 'Heavy Onslaught Gatling Cannon', atk: 6, hit: 3, nd: 4, cd: 5 },
   { name: 'Heavy Phosphor Blaster', atk: 5, hit: 3, nd: 4, cd: 5, saturate: true, abilities: [Ability.Severe] },
-  { name: 'Heavy Rail Rifle', atk: 5, hit: 3, nd: 6, cd: 7, px: 2 },
+  { name: 'Heavy Rail Rifle', atk: 5, hit: 3, nd: 6, cd: 7, piercing: 2 },
   { name: 'Heavy Stubber', atk: 5, hit: 3, nd: 4, cd: 5 },
-  { name: 'Lascannon', atk: 4, hit: 3, nd: 6, cd: 7, px: 2 },
-  { name: 'Macro Plasma Incinerator (supercharge)', atk: 5, hit: 3, nd: 5, cd: 6, px: 1, lethal: 5 },
-  { name: 'Meltagun', atk: 4, hit: 3, nd: 6, cd: 3, mwx: 4, px: 2 },
-  { name: 'Missile Launcher (krak)', atk: 4, hit: 3, nd: 5, cd: 7, px: 1 },
+  { name: 'Lascannon', atk: 4, hit: 3, nd: 6, cd: 7, piercing: 2 },
+  { name: 'Macro Plasma Incinerator (supercharge)', atk: 5, hit: 3, nd: 5, cd: 6, piercing: 1, lethal: 5 },
+  { name: 'Meltagun', atk: 4, hit: 3, nd: 6, cd: 3, mwx: 4, piercing: 2 },
+  { name: 'Missile Launcher (krak)', atk: 4, hit: 3, nd: 5, cd: 7, piercing: 1 },
   { name: 'Missile Launcher (frag)', atk: 4, hit: 3, nd: 3, cd: 5 },
-  { name: 'Multi-melta', atk: 4, hit: 3, nd: 6, cd: 3, mwx: 4, px: 2 },
-  { name: 'Plasma Cannon (supercharge)', atk: 4, hit: 3, nd: 5, cd: 6, px: 1, lethal: 5 },
-  { name: 'Plasma Gun (supercharge)', atk: 4, hit: 3, nd: 5, cd: 6, px: 1, lethal: 5 },
+  { name: 'Multi-melta', atk: 4, hit: 3, nd: 6, cd: 3, mwx: 4, piercing: 2 },
+  { name: 'Plasma Cannon (supercharge)', atk: 4, hit: 3, nd: 5, cd: 6, piercing: 1, lethal: 5 },
+  { name: 'Plasma Gun (supercharge)', atk: 4, hit: 3, nd: 5, cd: 6, piercing: 1, lethal: 5 },
   { name: 'Rocket Launcher', atk: 6, hit: 4, nd: 4, cd: 5 },
   { name: 'Shuriken Cannon', atk: 5, hit: 3, nd: 4, cd: 5, abilities: [Ability.Rending] },
   { name: 'Splinter Cannon', atk: 5, hit: 3, nd: 5, cd: 6, lethal: 5 },
-  { name: 'Starcannon', atk: 4, hit: 3, nd: 5, cd: 6, px: 1, lethal: 5 },
+  { name: 'Starcannon', atk: 4, hit: 3, nd: 5, cd: 6, piercing: 1, lethal: 5 },
   { name: 'Stranglethorn Cannon', atk: 4, hit: 3, nd: 3, cd: 5, lethal: 5 },
-  { name: 'Thermal Spear', atk: 5, hit: 3, nd: 6, cd: 3, mwx: 4, px: 2 },
+  { name: 'Thermal Spear', atk: 5, hit: 3, nd: 6, cd: 3, mwx: 4, piercing: 2 },
 ];
 
 // Shooting defenders don't shoot back, so each one is a save, a wounds total, and whether it
@@ -111,8 +111,11 @@ function meleeModel(w: MeleeWep, wounds: number): Model {
 
 function shootModel(w: ShootWep): Model {
   const m = new Model(w.atk, w.hit, w.nd, w.cd);
-  m.px = w.px ?? 0;
-  m.apx = w.apx ?? 0;
+  // Model's names are the reverse of what they look like: `apx` is Piercing (always on) and `px`
+  // is Piercing Crits (needs a crit). See the 'Piercing' / 'Piercing Crits' controls in
+  // AttackerControls.tsx.
+  m.apx = w.piercing ?? 0;
+  m.px = w.piercingCrits ?? 0;
   m.mwx = w.mwx ?? 0;
   if (w.lethal) m.lethal = w.lethal;
   if (w.reroll) m.reroll = w.reroll;
@@ -215,6 +218,39 @@ describe('WEAPON_BALANCE outlier melee wording', () => {
     expect(line).toMatch(/Brutal/);
     expect(line).not.toMatch(/Ceaseless/);
     expect(line).not.toMatch(/3\+/);
+  });
+});
+
+// Piercing and Piercing Crits are easy to cross, because Model calls them `apx` and `px`.
+describe('weapon balance piercing mapping', () => {
+  const byName = (name: string) => shootModel(shootWeapons.find((w) => w.name === name)!);
+
+  it('gives a Lascannon plain Piercing 2', () => {
+    const m = byName('Lascannon');
+    expect(m.apx).toBe(2);
+    expect(m.px).toBe(0);
+  });
+
+  it('gives a Heavy Bolter Piercing Crits 1', () => {
+    const m = byName('Heavy Bolter');
+    expect(m.apx).toBe(0);
+    expect(m.px).toBe(1);
+  });
+
+  it('removes a defence die from a Lascannon shot that has no crit', () => {
+    // The Lascannon's profile against the same gun with Piercing Crits 2 instead, into a 3+ save.
+    // Plain Piercing strips the dice on every shot, so it must do clearly more damage. (Against a
+    // gun with no Piercing at all, Piercing Crits 2 alone already clears 1.5x, so that comparison
+    // would pass with the two rules crossed.)
+    const def = Model.basicDefender(3, 10);
+    const critsOnly = shootModel({ name: 'x', atk: 4, hit: 3, nd: 6, cd: 7, piercingCrits: 2 });
+    const lascannon = byName('Lascannon');
+    const exp = (m: Model) => {
+      let e = 0;
+      for (const [dmg, p] of calcDmgProbs(m, def)) e += dmg * p;
+      return e;
+    };
+    expect(exp(lascannon)).toBeGreaterThan(exp(critsOnly) * 1.2);
   });
 });
 
