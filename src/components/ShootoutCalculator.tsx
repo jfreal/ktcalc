@@ -92,6 +92,12 @@ const ShootoutCalculator: React.FC<Props> = ({ battles = DEFAULT_BATTLES }) => {
     setError(undefined);
     setOutcome(current => current && { ...current, stale: true });
 
+    // the earlier result, if there is one, stays on screen marked as stale
+    const fail = (e: unknown) => {
+      if (cancelled) return;
+      setError(String(e));
+      setRunning(false);
+    };
     const start = async () => {
       try {
         const [{ prepareShootout }, { buildVespids, buildInsidiants }] = await Promise.all([
@@ -104,20 +110,23 @@ const ShootoutCalculator: React.FC<Props> = ({ battles = DEFAULT_BATTLES }) => {
         });
         const slice = () => {
           if (cancelled) return;
-          const began = Date.now();
-          do {
-            runner.run(Math.min(10, battles - runner.battles()));
-          } while (runner.battles() < battles && Date.now() - began < SLICE_MS);
-          setOutcome({ battles: runner.battles(), result: runner.result(), stale: false });
-          if (runner.battles() < battles) timer = window.setTimeout(slice, 0);
-          else setRunning(false);
+          try {
+            const began = Date.now();
+            do {
+              runner.run(Math.min(10, battles - runner.battles()));
+            } while (runner.battles() < battles && Date.now() - began < SLICE_MS);
+            setOutcome({ battles: runner.battles(), result: runner.result(), stale: false });
+            if (runner.battles() < battles) timer = window.setTimeout(slice, 0);
+            else setRunning(false);
+          }
+          catch (e) {
+            fail(e); // a later slice runs from a timer, outside the try below
+          }
         };
         slice();
       }
       catch (e) {
-        if (cancelled) return;
-        setError(String(e));
-        setRunning(false);
+        fail(e);
       }
     };
     timer = window.setTimeout(start, SETTLE_MS);
@@ -158,17 +167,18 @@ const ShootoutCalculator: React.FC<Props> = ({ battles = DEFAULT_BATTLES }) => {
             </div>
             <p className="Matchup-help">
               {outcome!.stale
-                ? 'Fighting new battles for these switches.'
+                ? error
+                  ? 'This result is from before the last change, not for the switches as they are now.'
+                  : 'Fighting new battles for these switches.'
                 : running
                   ? `Fighting: ${outcome!.battles.toLocaleString('en-US')} of ${battles.toLocaleString('en-US')} battles.`
                   : `${outcome!.battles.toLocaleString('en-US')} battles. Good to about ${margin} points either way.`}
             </p>
           </>
         ) : (
-          <p className="Matchup-help">
-            {error ? `Could not run the shootout (${error}).` : 'The result shows here once the first battles are fought.'}
-          </p>
+          !error && <p className="Matchup-help">The result shows here once the first battles are fought.</p>
         )}
+        {error && <p className="Matchup-help" role="alert">Could not run the shootout ({error}).</p>}
       </div>
 
       <div className="Shootout-panels">

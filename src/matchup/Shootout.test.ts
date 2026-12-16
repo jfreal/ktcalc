@@ -79,10 +79,40 @@ describe(shotTable.name, () => {
     expect(seen).toEqual([false, false]);
   });
 
-  it('estimates how often a shot spends a relic ignore', () => {
+  it('says how often a shot spends a relic ignore', () => {
     const table = shotTable(gun(3), trooper(1), 0, false, SaintlyRelicsInspiring);
     expect(table.relicUse).toBeGreaterThan(0);
     expect(table.relicUse).toBeLessThan(1);
+    let spent = 0;
+    table.spendsRelic.forEach((spends, i) => {
+      if (spends) spent += table.cumulative[i] - (i > 0 ? table.cumulative[i - 1] : 0);
+    });
+    expect(spent).toBeCloseTo(table.relicUse, 10);
+  });
+
+  it('settles a shot\'s damage and its relic ignore with one roll', () => {
+    // one attack dice, so an ignore always leaves no damage: it must still count as spent
+    const oneDice: ShootoutGun = { name: 'one dice', attacker: new Model(1, 3, 3, 4), saturate: false };
+    const table = shotTable(oneDice, trooper(1), 0, false, SaintlyRelicsNormal);
+    const spending = table.damage.filter((_dmg, i) => table.spendsRelic[i]);
+    expect(spending).toEqual([0]);
+    expect(table.damage.filter((dmg, i) => dmg === 0 && !table.spendsRelic[i])).toEqual([0]);
+    expect(last(table.cumulative)).toBeCloseTo(1, 10);
+
+    // the outcomes, added up by damage, are the shot's plain damage spread
+    const probs = damageProbs(oneDice, trooper(1), 0, false, SaintlyRelicsNormal);
+    const byDamage = new Map<number, number>();
+    table.damage.forEach((dmg, i) => {
+      byDamage.set(dmg, (byDamage.get(dmg) ?? 0) + table.cumulative[i] - (i > 0 ? table.cumulative[i - 1] : 0));
+    });
+    expect(byDamage.size).toBe(probs.size);
+    for (const [dmg, prob] of probs) expect(byDamage.get(dmg)).toBeCloseTo(prob, 10);
+  });
+
+  it('lists no relic outcome for a target without one', () => {
+    const table = shotTable(gun(3), trooper(1), 0.5);
+    expect(table.spendsRelic.some(spends => spends)).toBe(false);
+    expect(new Set(table.damage).size).toBe(table.damage.length);
   });
 });
 
@@ -333,6 +363,21 @@ describe(runShootout.name, () => {
     expect(last(withTokens.a.woundShare)).toBeGreaterThan(last(without.a.woundShare));
     // nothing has activated with a token before the first turning point's shots land
     expect(withTokens.a.woundShare[0]).toBeGreaterThanOrEqual(without.a.woundShare[0]);
+  });
+
+  it('makes a fragment token hurt on the victim\'s next activation, in the same turning point', () => {
+    // One shooter, one victim, one turning point. When the shooter goes first (half the battles)
+    // the victim activates after it with the new token on it, so the token's D3 has to land
+    // before the turning point ends. A token that waited for the next turning point adds nothing.
+    const oneTurningPoint = { ...quick, turningPoints: 1 };
+    const victim = team('enemy', unarmed(1, 40));
+    const fragment: ShootoutGun = { ...gun(3), fragment: true };
+    const withTokens = runShootout(team('a', trooper(1, [fragment])), victim, oneTurningPoint);
+    const without = runShootout(team('a', trooper(1, [gun(3)])), victim, oneTurningPoint);
+    // about half the battles times a hit's chance times 2 damage, of 40 wounds: near 0.02
+    const extra = withTokens.a.woundShare[0] - without.a.woundShare[0];
+    expect(extra).toBeGreaterThan(0.01);
+    expect(extra).toBeLessThan(0.03);
   });
 });
 

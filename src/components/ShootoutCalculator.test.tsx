@@ -3,9 +3,16 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 
 import ShootoutCalculator, { marginPoints } from 'src/components/ShootoutCalculator';
 import { isPrerender } from 'src/isPrerender';
+import { buildVespids } from 'src/matchup/VespidVsInsidiants';
 
 // jsdom counts as a prerender, where the calculator stays idle; these tests are a visitor
 jest.mock('src/isPrerender', () => ({ isPrerender: jest.fn(() => false) }));
+
+// the real teams, behind a spy so one test can make a run fail
+jest.mock('src/matchup/VespidVsInsidiants', () => {
+  const actual = jest.requireActual('src/matchup/VespidVsInsidiants');
+  return { ...actual, buildVespids: jest.fn(actual.buildVespids) };
+});
 
 const BATTLES = 60; // enough to see a result move, few enough to be quick
 
@@ -39,6 +46,9 @@ describe('marginPoints', () => {
 describe('ShootoutCalculator', () => {
   beforeEach(() => {
     (isPrerender as jest.Mock).mockReturnValue(false);
+    // CRA resets every mock before each test, so the spy is pointed back at the real builder
+    (buildVespids as jest.Mock).mockImplementation(
+      jest.requireActual('src/matchup/VespidVsInsidiants').buildVespids);
   });
 
   it('opens on the drone level and fights without being asked', async () => {
@@ -102,6 +112,35 @@ describe('ShootoutCalculator', () => {
     expect((screen.getAllByRole('combobox', { name: 'Kill team' })[0] as HTMLSelectElement).value).toBe('warriors');
     await settled();
   }, 90000);
+
+  it('shows a failed run next to the earlier result, and recovers on the next change', async () => {
+    render(<ShootoutCalculator battles={BATTLES} />);
+    await settled();
+
+    (buildVespids as jest.Mock).mockImplementationOnce(() => { throw new Error('no such team'); });
+    fireEvent.click(box(/Neutron Charge/));
+    const alert = await screen.findByRole('alert', undefined, { timeout: 20000 });
+    expect(alert.textContent).toContain('Could not run the shootout (Error: no such team).');
+    // the earlier answer and its kills table stay, marked as out of date; nothing claims to be fighting
+    expect(screen.getByText(/^Vespids ahead \d+%$/).closest('.Shootout-stale')).toBeTruthy();
+    expect(screen.getByText('Kills by turning point, with these switches').closest('.Shootout-stale')).toBeTruthy();
+    expect(screen.getByText(/from before the last change/)).toBeTruthy();
+    expect(screen.queryByText(/Fighting/)).toBeNull();
+
+    // the next change runs normally and replaces both
+    fireEvent.click(box(/Neutron Charge/));
+    await settled();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText(/^Vespids ahead \d+%$/).closest('.Shootout-stale')).toBeNull();
+  }, 60000);
+
+  it('shows a failed first run where the result would be', async () => {
+    (buildVespids as jest.Mock).mockImplementationOnce(() => { throw new Error('no such team'); });
+    render(<ShootoutCalculator battles={BATTLES} />);
+    const alert = await screen.findByRole('alert', undefined, { timeout: 20000 });
+    expect(alert.textContent).toContain('Could not run the shootout');
+    expect(screen.queryByText(/result shows here/)).toBeNull();
+  }, 30000);
 
   it('stays idle while a page is being prerendered', async () => {
     (isPrerender as jest.Mock).mockReturnValue(true);

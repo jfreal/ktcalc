@@ -203,6 +203,8 @@ const ShootoutPage: React.FC = () => {
               <h3>One shot at a Warrior</h3>
               <p className="Matchup-help" style={{ marginTop: 0 }}>
                 What one Shoot action does to an enemy Warrior on full wounds, in cover half the time.
+                Saintly Relics are left out of this table. The battles count them where they are in
+                play, so an Insidiant there is a little harder to kill than these figures show.
               </p>
               <div className="Matchup-tableWrap">
                 <table>

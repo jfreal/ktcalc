@@ -3,7 +3,7 @@ import * as Util from 'src/Util';
 import { range } from 'lodash';
 import Ability from 'src/Ability';
 import ShootOptions from 'src/ShootOptions';
-import { calcDmgProbs } from 'src/CalcEngineShoot';
+import { calcDmgProbs, calcRelicSplitDmgProbs } from 'src/CalcEngineShoot';
 import {
   calcAerialAgilityOutcomes,
   calcDamage,
@@ -774,6 +774,39 @@ describe(calcRelicsOutcomes.name, () => {
     const outcomes = calcRelicsOutcomes(result(24, 2, 1, 1), atk, SaintlyRelicsInspiring);
     const total = outcomes.reduce((sum, o) => sum + o.prob, 0);
     expect(total).toBeCloseTo(1, requiredPrecision);
+  });
+});
+
+describe(calcRelicSplitDmgProbs.name, () => {
+  it('says a relic that cancels the lone hit was spent, though the shot dealt nothing', () => {
+    // 1 attack die, BS 3+ => crit on 6 (1/6, dmg 2), norm on 3-5 (1/2, dmg 1), fail on 1-2 (1/3)
+    const atk = new Model(1, 3, 1, 2);
+    const def = new Model(0).setProp('saintlyRelics', SaintlyRelicsNormal);
+    const { kept, ignored } = calcRelicSplitDmgProbs(atk, def);
+    expect(ignored.size).toBe(1);
+    expect(ignored.get(0)).toBeCloseTo((1 / 6 + 1 / 2) / 6, requiredPrecision); // a hit, then the relic's 6
+    expect(kept.get(0)).toBeCloseTo(1 / 3, requiredPrecision); // a miss spends nothing
+    expect(kept.get(1)).toBeCloseTo(1 / 2 * 5 / 6, requiredPrecision);
+    expect(kept.get(2)).toBeCloseTo(1 / 6 * 5 / 6, requiredPrecision);
+  });
+
+  it('adds up to the plain damage spread, with and without Feel No Pain', () => {
+    const atk = new Model(4, 3, 3, 4);
+    for (const def of [
+      new Model(3, 4).setProp('saintlyRelics', SaintlyRelicsNormal),
+      new Model(3, 4).setProp('saintlyRelics', SaintlyRelicsInspiring),
+      new Model(3, 4).setProp('fnp', 5).setProp('saintlyRelics', SaintlyRelicsInspiring),
+    ]) {
+      const { kept, ignored } = calcRelicSplitDmgProbs(atk, def);
+      const whole = calcDmgProbs(atk, def);
+      let total = 0;
+      for (const dmg of new Set([...kept.keys(), ...ignored.keys(), ...whole.keys()])) {
+        const both = (kept.get(dmg) ?? 0) + (ignored.get(dmg) ?? 0);
+        expect(both).toBeCloseTo(whole.get(dmg) ?? 0, requiredPrecision);
+        total += both;
+      }
+      expect(total).toBeCloseTo(1, requiredPrecision);
+    }
   });
 });
 

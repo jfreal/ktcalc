@@ -27,14 +27,39 @@ import {
 // Harness for the Vespid Stingwings against Celestian Insidiants shootout: runs every team list at
 // every buff level and writes the result as JSON for the shootout page.
 //
-// Skipped unless SHOOTOUT_OUT is set, so it costs nothing in the normal suite. Run with:
-//   CI=true SHOOTOUT_OUT=public/data/shootout-vespid-insidiants.json npx react-scripts test \
-//     --watchAll=false --testPathPattern ShootoutVespidInsidiants
+// Skipped unless SHOOTOUT_OUT is set, so it costs nothing in the normal suite. To regenerate the
+// published file, which is made with 10,000 battles per run:
+//   CI=true SHOOTOUT_SIMS=10000 SHOOTOUT_OUT=public/data/shootout-vespid-insidiants.json \
+//     npx react-scripts test --watchAll=false --testPathPattern ShootoutVespidInsidiants
 //
-// SHOOTOUT_SIMS overrides the number of battles per run (default 20000). The seed is fixed, so a
-// re-run reproduces the same numbers.
+// SHOOTOUT_SIMS is the number of battles per run (default 20000, for exploring). The seed is
+// fixed, so a re-run with the same count reproduces the same numbers; a different count does not.
 const OUT = process.env.SHOOTOUT_OUT;
-const SIMS = parseInt(process.env.SHOOTOUT_SIMS ?? '', 10) || defaultShootoutOptions.sims;
+
+// The battles per run: the default when SHOOTOUT_SIMS is unset, and otherwise a whole number of
+// at least 1. Anything else throws, so a typo cannot overwrite the file with empty results.
+function simsFrom(raw: string | undefined): number {
+  if (raw === undefined) return defaultShootoutOptions.sims;
+  const sims = Number(raw);
+  if (raw.trim() === '' || !Number.isSafeInteger(sims) || sims < 1) {
+    throw new Error(`SHOOTOUT_SIMS must be a whole number of at least 1, not "${raw}"`);
+  }
+  return sims;
+}
+
+describe('SHOOTOUT_SIMS', () => {
+  it('falls back to the default only when it is unset', () => {
+    expect(simsFrom(undefined)).toBe(defaultShootoutOptions.sims);
+    expect(simsFrom('10000')).toBe(10000);
+  });
+
+  it('refuses a count that would write empty results', () => {
+    for (const raw of ['-1', '0', '', ' ', '1.5', '10k', 'NaN', '1e400']) {
+      expect(() => simsFrom(raw)).toThrow('SHOOTOUT_SIMS');
+    }
+  });
+});
+
 const maybeDescribe = OUT ? describe : describe.skip;
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
@@ -79,6 +104,7 @@ function shot(
 
 maybeDescribe('Vespid Stingwings against Celestian Insidiants shootout', () => {
   it('runs every list at every level', () => {
+    const SIMS = simsFrom(process.env.SHOOTOUT_SIMS); // checked before anything is run or written
     const levels = shootoutLevels.map((level: ShootoutLevel) => {
       const runs: (ShootoutResult & { vespids: VespidList; insidiants: InsidiantList; ploys: InsidiantPloy[] })[] = [];
       for (const vespids of Object.keys(vespidLists) as VespidList[]) {

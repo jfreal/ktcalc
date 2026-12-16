@@ -1,6 +1,6 @@
 import Model from 'src/Model';
 import Ability from 'src/Ability';
-import { calcDmgProbs } from 'src/CalcEngineShoot';
+import { calcDmgProbs, calcRelicSplitDmgProbs } from 'src/CalcEngineShoot';
 import { mulberry32 } from 'src/MonteCarloFightDice';
 import { relicIgnoreProb } from 'src/SaintlyRelics';
 
@@ -136,12 +136,19 @@ export type ShootoutResult = {
 export type ShotTable = {
   gun: ShootoutGun;
   boosted: boolean; // firing it spends a point
-  damage: number[]; // possible damage values
-  cumulative: number[]; // chance of that value or any earlier one
+  // The shot's possible outcomes, lowest damage first. A damage value is listed twice where it
+  // can come about both with and without one of the target team's relic ignores being spent, so
+  // one roll settles the damage and the ignore together.
+  damage: number[]; // damage of each outcome
+  spendsRelic: boolean[]; // whether that outcome spends a relic ignore
+  cumulative: number[]; // chance of that outcome or any earlier one
   kill: number[]; // kill[w]: chance to deal w or more
   expected: number[]; // expected[w]: average damage to a target with w wounds left
   relicUse: number; // chance the shot spends one of the target team's relic ignores
 };
+
+// One shot's damage, split by whether it spent a relic ignore. The two together sum to 1.
+type SplitProbs = { kept: Map<number, number>; ignored: Map<number, number> };
 
 // Adds `weight` of one distribution into a running mix.
 function addInto(mix: Map<number, number>, probs: Map<number, number>, weight: number): void {
@@ -181,11 +188,69 @@ function engineDmgProbs(attacker: Model, defender: Model): Map<number, number> {
   return probs;
 }
 
+const splitCache = new Map<string, SplitProbs>();
+
+function engineSplitProbs(attacker: Model, defender: Model): SplitProbs {
+  const key = modelKey(attacker) + modelKey(defender);
+  let split = splitCache.get(key);
+  if (!split) {
+    if (splitCache.size >= ENGINE_CACHE_LIMIT) splitCache.clear();
+    split = calcRelicSplitDmgProbs(attacker, defender);
+    splitCache.set(key, split);
+  }
+  return split;
+}
+
 // What can be true of the target for one shot, each as a chance.
 export type TargetOdds = {
   obscured?: number; // the target is obscured
   dodge?: number; // the target's `defence` is told to dodge
 };
+
+// Adds `weight` of one shot's damage into `mix`: every case of cover, obscured and dodge, split by
+// whether the shot spent one of the target's relic ignores.
+function addShotInto(
+  mix: SplitProbs,
+  weight: number,
+  gun: ShootoutGun,
+  target: ShootoutOperative,
+  coverChance: number,
+  shooterInjured: boolean,
+  relicMode: number,
+  odds: TargetOdds,
+): void
+{
+  let attacker = gun.attacker;
+  if (shooterInjured) {
+    attacker = attacker.withProp('diceStat', Math.min(6, attacker.diceStat + 1));
+  }
+  if (target.ignoresPiercing && (attacker.apx > 0 || attacker.px > 0)) {
+    attacker = attacker.withProp('apx', 0).setProp('px', 0);
+  }
+  const withRelic = relicIgnoreProb(relicMode) > 0;
+  for (const [inCover, coverWeight] of cases(coverChance)) {
+    for (const [obscured, obscuredWeight] of cases(odds.obscured ?? 0)) {
+      for (const [dodge, dodgeWeight] of cases(odds.dodge ?? 0)) {
+        const defender = Model.basicDefender(target.save, target.wounds);
+        defender.saintlyRelics = relicMode;
+        defender.autoNorms = inCover && !gun.saturate ? 1 : 0;
+        if (obscured) defender.abilities.add(Ability.ObscuredTarget);
+        target.defence?.(defender, defender.autoNorms > 0, dodge);
+        const caseWeight = weight * coverWeight * obscuredWeight * dodgeWeight;
+        if (withRelic) {
+          const split = engineSplitProbs(attacker, defender);
+          addInto(mix.kept, split.kept, caseWeight);
+          addInto(mix.ignored, split.ignored, caseWeight);
+        }
+        else {
+          addInto(mix.kept, engineDmgProbs(attacker, defender), caseWeight);
+        }
+      }
+    }
+  }
+}
+
+const newSplit = (): SplitProbs => ({ kept: new Map<number, number>(), ignored: new Map<number, number>() });
 
 export function damageProbs(
   gun: ShootoutGun,
@@ -196,67 +261,52 @@ export function damageProbs(
   odds: TargetOdds = {},
 ): Map<number, number>
 {
-  let attacker = gun.attacker;
-  if (shooterInjured) {
-    attacker = attacker.withProp('diceStat', Math.min(6, attacker.diceStat + 1));
-  }
-  if (target.ignoresPiercing && (attacker.apx > 0 || attacker.px > 0)) {
-    attacker = attacker.withProp('apx', 0).setProp('px', 0);
-  }
-  const result = new Map<number, number>();
-  for (const [inCover, coverWeight] of cases(coverChance)) {
-    for (const [obscured, obscuredWeight] of cases(odds.obscured ?? 0)) {
-      for (const [dodge, dodgeWeight] of cases(odds.dodge ?? 0)) {
-        const defender = Model.basicDefender(target.save, target.wounds);
-        defender.saintlyRelics = relicMode;
-        defender.autoNorms = inCover && !gun.saturate ? 1 : 0;
-        if (obscured) defender.abilities.add(Ability.ObscuredTarget);
-        target.defence?.(defender, defender.autoNorms > 0, dodge);
-        addInto(result, engineDmgProbs(attacker, defender), coverWeight * obscuredWeight * dodgeWeight);
-      }
-    }
-  }
-  return result;
+  const split = newSplit();
+  addShotInto(split, 1, gun, target, coverChance, shooterInjured, relicMode, odds);
+  addInto(split.kept, split.ignored, 1);
+  return split.kept;
 }
 
-// Turns a damage distribution into the forms the simulation needs. `withoutRelic` is the same
-// shot at a target with no relic, where the target has one.
+// Turns a shot's damage distribution into the forms the simulation needs.
 function tableFromProbs(
   gun: ShootoutGun,
   target: ShootoutOperative,
-  probs: Map<number, number>,
-  withoutRelic: Map<number, number> | undefined,
+  split: SplitProbs,
   boosted: boolean,
 ): ShotTable
 {
-  const damage = Array.from(probs.keys()).sort((x, y) => x - y);
+  // The engine tries the relic on each damaging dice until one is ignored, so whether a shot
+  // spent an ignore cannot be read off its damage. Each outcome carries both, and the two are
+  // rolled as one: a shot whose only damaging hit was ignored deals nothing and still spends it.
+  const outcomes: { dmg: number; prob: number; spends: boolean }[] = [];
+  for (const [dmg, prob] of split.kept) outcomes.push({ dmg, prob, spends: false });
+  for (const [dmg, prob] of split.ignored) outcomes.push({ dmg, prob, spends: true });
+  outcomes.sort((x, y) => x.dmg - y.dmg || Number(x.spends) - Number(y.spends));
+
   const cumulative: number[] = [];
-  let running = 0;
-  for (const dmg of damage) {
-    running += probs.get(dmg)!;
+  let running = 0, relicUse = 0;
+  for (const outcome of outcomes) {
+    running += outcome.prob;
     cumulative.push(running);
+    if (outcome.spends) relicUse += outcome.prob;
   }
   const kill: number[] = [];
   const expected: number[] = [];
   for (let w = 0; w <= target.wounds; w++) {
     let killProb = 0, exp = 0;
-    for (const dmg of damage) {
-      const prob = probs.get(dmg)!;
+    for (const { dmg, prob } of outcomes) {
       if (dmg >= w) killProb += prob;
       exp += Math.min(dmg, w) * prob;
     }
     kill.push(killProb);
     expected.push(exp);
   }
-
-  // The engine tries the relic on each damaging dice until one is ignored, so how often a shot
-  // spends an ignore depends on the dice, which the damage totals no longer show. Estimated from
-  // how much damage the relic removes on average: one ignore removes about one normal hit.
-  let relicUse = 0;
-  if (withoutRelic && gun.attacker.normDmg > 0) {
-    relicUse = Math.max(0, Math.min(1, (averageDamage(withoutRelic) - averageDamage(probs)) / gun.attacker.normDmg));
-  }
-  return { gun, boosted, damage, cumulative, kill, expected, relicUse };
+  return {
+    gun, boosted,
+    damage: outcomes.map(outcome => outcome.dmg),
+    spendsRelic: outcomes.map(outcome => outcome.spends),
+    cumulative, kill, expected, relicUse,
+  };
 }
 
 export function shotTable(
@@ -269,11 +319,9 @@ export function shotTable(
   odds: TargetOdds = {},
 ): ShotTable
 {
-  const probs = damageProbs(gun, target, coverChance, shooterInjured, relicMode, odds);
-  const withoutRelic = relicIgnoreProb(relicMode) > 0
-    ? damageProbs(gun, target, coverChance, shooterInjured, 0, odds)
-    : undefined;
-  return tableFromProbs(gun, target, probs, withoutRelic, boosted);
+  const split = newSplit();
+  addShotInto(split, 1, gun, target, coverChance, shooterInjured, relicMode, odds);
+  return tableFromProbs(gun, target, split, boosted);
 }
 
 // The tables for every profile one operative may fire in `state`, where `state.supported` says
@@ -291,9 +339,8 @@ function mixedShotTables(
   relicMode: number,
 ): ShotTable[]
 {
-  const withRelic = relicIgnoreProb(relicMode) > 0;
   let guns: ShootoutGun[] | undefined;
-  const probs: Map<number, number>[] = [], withoutRelic: Map<number, number>[] = [];
+  const probs: SplitProbs[] = [];
   for (const [supported, supportWeight] of state.supported ? cases(team.supportChance ?? 1) : cases(0)) {
     for (const [sometimes, sometimesWeight] of cases(team.sometimes ?? 0)) {
       const caseGuns = operative.guns({ ...state, supported, sometimes });
@@ -303,16 +350,12 @@ function mixedShotTables(
       }
       const weight = supportWeight * sometimesWeight;
       caseGuns.forEach((gun, g) => {
-        probs[g] = probs[g] ?? new Map<number, number>();
-        addInto(probs[g], damageProbs(gun, target, coverChance, shooterInjured, relicMode, odds), weight);
-        if (withRelic) {
-          withoutRelic[g] = withoutRelic[g] ?? new Map<number, number>();
-          addInto(withoutRelic[g], damageProbs(gun, target, coverChance, shooterInjured, 0, odds), weight);
-        }
+        probs[g] = probs[g] ?? newSplit();
+        addShotInto(probs[g], weight, gun, target, coverChance, shooterInjured, relicMode, odds);
       });
     }
   }
-  return (guns ?? []).map((gun, g) => tableFromProbs(gun, target, probs[g], withRelic ? withoutRelic[g] : undefined, state.boosted));
+  return (guns ?? []).map((gun, g) => tableFromProbs(gun, target, probs[g], state.boosted));
 }
 
 type SideState = {
@@ -618,7 +661,7 @@ export function prepareShootout(
     let i = 0;
     while (i < table.cumulative.length - 1 && roll >= table.cumulative[i]) i++;
     const dmg = table.damage[i];
-    if (table.relicUse > 0 && rng() < table.relicUse) {
+    if (table.spendsRelic[i]) {
       other.relicsThisTurningPoint++;
       other.relicsThisBattle++;
     }
@@ -644,16 +687,21 @@ export function prepareShootout(
       (side.armed[side.op[m]] ? shooters : idle).push(m);
     }
     const targets = livingEnemies(other);
+    // priced while the shooter about to fire still counts as one of the shooters to fire, and
+    // used for both choosing the shot and firing it
+    const price = pointPrice(side);
 
     let shooter = shooters.length > 0 ? shooters[0] : idle[0];
     let target = -1;
     if (shooters.length > 0 && targets.length > 0) {
       if (opts.policy === 'random') {
         shooter = pick(shooters);
+        // A closest-only team that is not choosing shoots its closest enemy, which costs nothing.
+        // That enemy is itself a random living one, so the targets are spread the same as for any
+        // other team, and no point is paid for a choice nobody made.
         target = side.team.closestOnly ? closestTo(side, shooter, other) : pick(targets);
       }
       else {
-        const price = pointPrice(side);
         const weights = targets.map(t => targetWeight(other, t));
         let bestScore = -Infinity;
         for (const m of shooters) {
@@ -676,7 +724,7 @@ export function prepareShootout(
       else side.wounds[shooter] -= dmg;
     }
     if (target >= 0 && side.wounds[shooter] > 0) {
-      const option = bestShot(side, shooter, other, target, targetWeight(other, target), pointPrice(side));
+      const option = bestShot(side, shooter, other, target, targetWeight(other, target), price);
       if (option) shoot(side, shooter, other, target, option);
     }
   };
