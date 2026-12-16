@@ -8,6 +8,8 @@ import {
   ShotState,
   averageDamage,
   damageProbs,
+  plainShot,
+  prepareShootout,
   runShootout,
   shotTable,
 } from 'src/matchup/Shootout';
@@ -216,7 +218,7 @@ describe(runShootout.name, () => {
       const leader: ShootoutOperative = { ...unarmed(1), name: 'leader' };
       const plain = runShootout(team('a', shooters, leader), enemy, quick);
       const mentored: ShootoutTeam = { ...team('a', shooters, leader), inspiration: { mentor: 'leader' } };
-      const everyone: ShootoutTeam = { ...team('a', shooters, leader), inspiration: { everyone: true } };
+      const everyone: ShootoutTeam = { ...team('a', shooters, leader), inspiration: { startChance: 1 } };
       const mentoredResult = runShootout(mentored, enemy, quick);
       expect(last(mentoredResult.a.kills)).toBeGreaterThan(last(plain.a.kills));
       expect(last(runShootout(everyone, enemy, quick).a.kills)).toBeGreaterThan(last(mentoredResult.a.kills));
@@ -318,7 +320,7 @@ describe(runShootout.name, () => {
     });
 
     it('roll the better mode for an inspired target', () => {
-      const inspired: ShootoutTeam = { ...relics(99, 99), inspiration: { everyone: true } };
+      const inspired: ShootoutTeam = { ...relics(99, 99), inspiration: { startChance: 1 } };
       expect(removed(inspired)).toBeLessThan(removed(relics(99, 99)));
     });
   });
@@ -331,5 +333,121 @@ describe(runShootout.name, () => {
     expect(last(withTokens.a.woundShare)).toBeGreaterThan(last(without.a.woundShare));
     // nothing has activated with a token before the first turning point's shots land
     expect(withTokens.a.woundShare[0]).toBeGreaterThanOrEqual(without.a.woundShare[0]);
+  });
+});
+
+describe('odds for one shot', () => {
+  const target = trooper(1);
+  const mixOf = (a: Map<number, number>, b: Map<number, number>, shareOfB: number) =>
+    averageDamage(a) * (1 - shareOfB) + averageDamage(b) * shareOfB;
+
+  it('turns crits into normal hits and drops a hit against an obscured target', () => {
+    const critsOnly: ShootoutGun = { name: 'crits only', attacker: new Model(4, 3, 0, 5), saturate: false };
+    expect(averageDamage(damageProbs(critsOnly, target, 0))).toBeGreaterThan(0);
+    expect(averageDamage(damageProbs(critsOnly, target, 0, false, 0, { obscured: 1 }))).toBe(0);
+
+    const open = damageProbs(gun(3), target, 0), hidden = damageProbs(gun(3), target, 0, false, 0, { obscured: 1 });
+    expect(averageDamage(hidden)).toBeLessThan(averageDamage(open));
+    // a share of obscured shots is that share of the way between the two
+    expect(averageDamage(damageProbs(gun(3), target, 0, false, 0, { obscured: 0.25 }))).toBeCloseTo(mixOf(open, hidden, 0.25), 10);
+  });
+
+  it('tells the defence hook to dodge on the chosen share of shots', () => {
+    const dodger: ShootoutOperative = {
+      ...target,
+      defence: (defender, _inCover, dodge) => {
+        if (dodge) defender.abilities.add(Ability.AerialAgility);
+      },
+    };
+    const never = damageProbs(gun(3), dodger, 0), always = damageProbs(gun(3), dodger, 0, false, 0, { dodge: 1 });
+    expect(averageDamage(always)).toBeLessThan(averageDamage(never));
+    expect(averageDamage(never)).toBeCloseTo(averageDamage(damageProbs(gun(3), target, 0)), 10);
+    expect(averageDamage(damageProbs(gun(3), dodger, 0, false, 0, { dodge: 0.4 }))).toBeCloseTo(mixOf(never, always, 0.4), 10);
+  });
+
+  it('keeps every chance in a mix of cover, obscured and dodge', () => {
+    const probs = damageProbs(gun(3), target, 0.3, false, 0, { obscured: 0.6, dodge: 0.2 });
+    let total = 0;
+    for (const prob of probs.values()) total += prob;
+    expect(total).toBeCloseTo(1, 10);
+  });
+
+  it('gives the same answer when asked again', () => {
+    const first = damageProbs(gun(3), target, 0.5), second = damageProbs(gun(3), target, 0.5);
+    expect(Array.from(second)).toEqual(Array.from(first));
+  });
+});
+
+describe('rules that hold for some shots only', () => {
+  // everything the shooters do to a wall of wounds that never shoots back
+  const targets = unarmed(6, 40);
+  const removed = (shooters: ShootoutTeam, options = {}) =>
+    last(runShootout(shooters, team('wall', targets), { ...quick, coverChance: 0, ...options }).a.woundShare);
+  const squad = (flag: keyof ShotState): ShootoutTeam =>
+    team('squad', { ...stateful(4, flag), support: 'spotter' }, { ...unarmed(1), name: 'spotter' });
+
+  it('lets a support buff reach only its share of shots', () => {
+    const none = removed({ ...squad('supported'), supportChance: 0 });
+    const half = removed({ ...squad('supported'), supportChance: 0.5 });
+    const all = removed(squad('supported'));
+    expect(removed({ ...squad('supported'), supportChance: 1 })).toBeCloseTo(all, 10);
+    expect(none).toBeLessThan(half);
+    expect(half).toBeLessThan(all);
+    // against a wall that never dies, half the shots buffed is half way between
+    expect(half).toBeCloseTo((none + all) / 2, 1);
+  });
+
+  it('puts the sometimes buff on its share of shots', () => {
+    const none = removed(squad('sometimes'));
+    const half = removed({ ...squad('sometimes'), sometimes: 0.5 });
+    const all = removed({ ...squad('sometimes'), sometimes: 1 });
+    expect(none).toBeLessThan(half);
+    expect(half).toBeLessThan(all);
+    expect(half).toBeCloseTo((none + all) / 2, 1);
+  });
+
+  it('starts the chosen share of a team inspired', () => {
+    const inspired = (startChance: number) => removed({ ...squad('inspired'), inspiration: { startChance } });
+    expect(inspired(0)).toBeCloseTo(removed(squad('inspired')), 10);
+    expect(inspired(0)).toBeLessThan(inspired(0.5));
+    expect(inspired(0.5)).toBeLessThan(inspired(1));
+  });
+
+  it('makes the shootout harder for both sides when targets are obscured', () => {
+    const duel = (obscuredChance: number) => runShootout(team('a', trooper(6)), team('b', trooper(6)), { ...quick, obscuredChance });
+    expect(last(duel(1).a.kills)).toBeLessThan(last(duel(0).a.kills));
+    expect(last(duel(0.5).a.kills)).toBeLessThan(last(duel(0).a.kills));
+  });
+
+  it('refuses an operative whose list of profiles changes from shot to shot', () => {
+    const shifty: ShootoutOperative = { ...trooper(2), guns: state => state.sometimes ? [gun(3), gun(4)] : [gun(3)] };
+    expect(() => runShootout({ ...team('a', shifty), sometimes: 0.5 }, team('b', trooper(2)), { sims: 1 }))
+      .toThrow(/profiles change/);
+    expect(shifty.guns(plainShot)).toHaveLength(1);
+  });
+});
+
+describe(prepareShootout.name, () => {
+  const a = team('a', trooper(5)), b = team('b', trooper(4, [gun(3)]));
+
+  it('fights a few battles at a time and ends where one long run does', () => {
+    const whole = runShootout(a, b, { sims: 300, seed: 11 });
+    const runner = prepareShootout(a, b, { seed: 11 });
+    expect(runner.battles()).toBe(0);
+    runner.run(100);
+    expect(runner.battles()).toBe(100);
+    const early = runner.result();
+    runner.run(200);
+    expect(runner.battles()).toBe(300);
+    expect(runner.result()).toEqual(whole);
+    // an early answer is a real answer, for the battles fought so far
+    expect(early).toEqual(runShootout(a, b, { sims: 100, seed: 11 }));
+  });
+
+  it('answers with zeros before any battle', () => {
+    const result = prepareShootout(a, b).result();
+    expect(result.a.ahead).toBe(0);
+    expect(result.level).toBe(0);
+    expect(result.a.kills).toEqual([0, 0, 0, 0]);
   });
 });

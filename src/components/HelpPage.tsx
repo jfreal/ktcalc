@@ -46,7 +46,7 @@ export const notes: DocLink[] = [
     href: '/matchups/vespid-stingwings-vs-celestian-insidiants',
     blurb:
       'Two teams trading shots for four turning points, at five levels of buffs: bare guns, team rules, the '
-      + 'Oversight Drone, ploys, and everything at once.',
+      + 'Oversight Drone, ploys, and everything at once. A live calculator lets you set every switch yourself.',
   },
   {
     title: 'Comparing weapons by power level',

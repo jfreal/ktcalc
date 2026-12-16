@@ -12,6 +12,20 @@ import {
   shortOperativeId,
 } from 'src/matchup/Matchup';
 import { ShootoutGun, ShootoutOperative, ShootoutTeam, ShotState } from 'src/matchup/Shootout';
+import {
+  InsidiantList,
+  InsidiantOptions,
+  InsidiantPloy,
+  ShootoutLevel,
+  VespidList,
+  VespidOptions,
+  insidiantLists,
+  insidiantOptions,
+  vespidLists,
+  vespidOptions,
+} from 'src/matchup/ShootoutSetup';
+
+export * from 'src/matchup/ShootoutSetup';
 
 // Vespid Stingwings against Celestian Insidiants, as two shootout teams.
 //
@@ -21,19 +35,8 @@ import { ShootoutGun, ShootoutOperative, ShootoutTeam, ShotState } from 'src/mat
 // feeds the matchup table is a looser summary (it gives the Oversight Drone Saturate only, and
 // Saintly Relics no cap).
 //
-// What is switched on depends on the level; each level adds to the one before:
-//   guns  - the weapons as printed, nothing else
-//   rules - every rule that costs no command points and needs no positioning
-//   drone - the Oversight Drone's Aerial Guidance on every Vespid shot (each shooter within 6" of
-//           the drone, each target in the drone's sight)
-//   ploys - the ploys about two command points a turning point pay for
-//   max   - every buff on every shot, whatever it would cost
-
-export type ShootoutLevel = 'guns' | 'rules' | 'drone' | 'ploys' | 'max';
-export const shootoutLevels: ShootoutLevel[] = ['guns', 'rules', 'drone', 'ploys', 'max'];
-
-const atLeast = (level: ShootoutLevel, wanted: ShootoutLevel) =>
-  shootoutLevels.indexOf(level) >= shootoutLevels.indexOf(wanted);
+// Each rule has its own switch (VespidOptions and InsidiantOptions, in ShootoutSetup), so a
+// calculator can turn them on and off one by one. This file turns a set of switches into a team.
 
 const factions = factionData.factions as RawFaction[];
 
@@ -63,20 +66,6 @@ function toGun(p: WeaponProfile, rerolls: number = 0, extra: Partial<ShootoutGun
 // Vespid Stingwings
 // ---------------------------------------------------------------------------------------------
 
-export type VespidList = 'mixed' | 'warriors';
-
-export const vespidLists: Record<VespidList, { label: string; models: [string, number][] }> = {
-  mixed: {
-    label: 'One of each specialist, five Warriors',
-    models: [['warrior', 5], ['strain-leader', 1], ['longsting', 1], ['shadestrain', 1], ['skyblast', 1],
-      ['swarmguard', 1], ['oversight-drone', 1]],
-  },
-  warriors: {
-    label: 'Nine Warriors',
-    models: [['warrior', 9], ['strain-leader', 1], ['oversight-drone', 1]],
-  },
-};
-
 const VESPID_GUNS: Record<string, string[]> = {
   'strain-leader': ['Neutron blaster'],
   'warrior': ['Neutron blaster'],
@@ -87,94 +76,74 @@ const VESPID_GUNS: Record<string, string[]> = {
   'oversight-drone': [],
 };
 
-function vespidGuns(shortId: string, level: ShootoutLevel, state: ShotState): ShootoutGun[] {
-  // With Communion points to spare, a Warrior still chooses between the reroll and Warrior Instincts.
-  if (level === 'max' && shortId === 'warrior' && !state.boosted) {
-    return [...vespidGuns(shortId, 'ploys', { ...state, boosted: true }), ...vespidGuns(shortId, 'ploys', state)];
+function vespidGuns(shortId: string, o: VespidOptions, state: ShotState): ShootoutGun[] {
+  // With a Communion point for every shot, a Warrior still chooses between the reroll and
+  // Warrior Instincts.
+  const instincts = o.warriorInstincts && shortId === 'warrior';
+  if (o.communion === 'free' && instincts && !state.boosted) {
+    const withPoints: VespidOptions = { ...o, communion: 'points' };
+    return [...vespidGuns(shortId, withPoints, { ...state, boosted: true }), ...vespidGuns(shortId, withPoints, state)];
   }
   const op = operative('vespid-stingwings', shortId);
   return VESPID_GUNS[shortId].map(name => {
     const p = weapon(op, name);
     // Neutron Fragment is printed on the rail rifle itself
     const extra = /rail rifle/.test(name) ? { fragment: true } : {};
-    if (!atLeast(level, 'rules')) {
-      return toGun(p, 0, extra);
-    }
 
-    // Neutron Charge: a neutron weapon has Piercing 1 once its bearer has moved or flown
-    if (/neutron/i.test(name)) applyWeaponRule(p, 'Piercing', 1);
-    // Aerial Guidance: the Oversight Drone gives ranged weapons Lethal 5+ and Saturate
-    if (state.supported && atLeast(level, 'drone')) {
+    if (o.neutronCharge && /neutron/i.test(name)) applyWeaponRule(p, 'Piercing', 1);
+    // Aerial Guidance: Lethal 5+ and Saturate on ranged weapons
+    if (state.supported && o.droneShare > 0) {
       applyWeaponRule(p, 'Lethal', 5);
       applyWeaponRule(p, 'Saturate', null);
     }
     // Communion: one point rerolls one attack dice
-    const communion = state.boosted || level === 'max';
-    // Warrior Instincts: Accurate 1 on a shot that spends no Communion point
-    if (shortId === 'warrior' && !communion) applyWeaponRule(p, 'Accurate', 1);
-    // Airborne Predators (strategy ploy): Balanced in an activation in which the bearer moved
-    const predators = atLeast(level, 'ploys');
-    return toGun(p, (communion ? 1 : 0) + (predators ? 1 : 0), extra);
+    const communion = o.communion === 'free' || (o.communion === 'points' && state.boosted);
+    if (instincts && !communion) applyWeaponRule(p, 'Accurate', 1);
+    return toGun(p, (communion ? 1 : 0) + (o.airbornePredators ? 1 : 0), extra);
   });
 }
 
-// agility: false leaves Aerial Agility off even where the level has it. The ploy only works
-// against a shooter that moved (or was set up) in the same activation, so an enemy that stands
-// still to shoot takes it away.
-export function vespidTeam(level: ShootoutLevel, list: VespidList = 'mixed', agility: boolean = true): ShootoutTeam {
-  const operatives = vespidLists[list].models.map(([shortId, count]): ShootoutOperative => {
+export function buildVespids(o: VespidOptions): ShootoutTeam {
+  const operatives = vespidLists[o.list].models.map(([shortId, count]): ShootoutOperative => {
     const op = operative('vespid-stingwings', shortId);
-    const free = atLeast(level, 'rules');
-    // Camouflaged (Shadestrain): cover saves against it are critical saves
-    const camouflaged = free && shortId === 'shadestrain';
-    // Aerial Agility (strategy ploy): a 5+ to ignore one normal hit, against a shooter that moved
-    const agile = agility && atLeast(level, 'ploys');
+    const camouflaged = o.camouflage && shortId === 'shadestrain';
     return {
       name: shortId,
       count,
       wounds: op.wounds,
       save: op.save,
-      guns: state => vespidGuns(shortId, level, state),
+      guns: state => vespidGuns(shortId, o, state),
       support: 'oversight-drone',
       // Communion Helm: the Strain Leader spends one Communion point for free in each activation
       freePoints: shortId === 'strain-leader' ? 1 : 0,
-      // the drone and the Shadestrain ignore Piercing
-      ignoresPiercing: free && (shortId === 'oversight-drone' || shortId === 'shadestrain'),
-      defence: (defender, inCover) => {
+      ignoresPiercing: o.camouflage && (shortId === 'oversight-drone' || shortId === 'shadestrain'),
+      defence: (defender, inCover, dodge) => {
         if (camouflaged && inCover) {
           defender.autoNorms = 0;
           defender.autoCrits = 1;
         }
-        if (agile) defender.abilities.add(Ability.AerialAgility);
+        // Aerial Agility: a 5+ to ignore one normal hit
+        if (dodge) defender.abilities.add(Ability.AerialAgility);
       },
     };
   });
-  const team: ShootoutTeam = { name: 'Vespid Stingwings', operatives };
-  if (atLeast(level, 'rules') && level !== 'max') {
-    // Communion: D3 points each turning point, one more while the drone is in the killzone.
-    // Without a point a Vespid may only shoot the closest enemy.
+  const team: ShootoutTeam = {
+    name: 'Vespid Stingwings', operatives, supportChance: o.droneShare, dodgeChance: o.agilityShare,
+  };
+  if (o.communion === 'points') {
     team.points = (rng, alive) => 1 + Math.floor(rng() * 3) + (alive('oversight-drone') ? 1 : 0);
     team.closestOnly = true;
   }
   return team;
 }
 
+export function vespidTeam(level: ShootoutLevel, list: VespidList = 'mixed', agility: boolean = true): ShootoutTeam {
+  return buildVespids(vespidOptions(level, list, agility));
+}
+
 // ---------------------------------------------------------------------------------------------
 // Celestian Insidiants
 // ---------------------------------------------------------------------------------------------
-
-export type InsidiantList = 'warriors' | 'cremators';
-
-export const insidiantLists: Record<InsidiantList, { label: string; models: [string, number][] }> = {
-  warriors: {
-    label: 'Superior and eight Warriors',
-    models: [['warrior', 8], ['superior', 1]],
-  },
-  cremators: {
-    label: 'Superior, six Warriors, two Cremators',
-    models: [['warrior', 6], ['cremator', 2], ['superior', 1]],
-  },
-};
 
 // The Superior here takes the relic stakethrower and relic bolt pistol, not the 3" inferno pistol.
 // A Warrior carries both of its guns.
@@ -184,82 +153,62 @@ const INSIDIANT_GUNS: Record<string, string[]> = {
   'cremator': ['Hand flamer (standard)'],
 };
 
-export type InsidiantPloy = 'suspect' | 'suffering' | 'wrathful';
-export const insidiantPloys: InsidiantPloy[] = ['suspect', 'suffering', 'wrathful'];
-
-export const insidiantPloyNames: Record<InsidiantPloy, string> = {
-  suspect: 'Suspect & Eliminate',
-  suffering: 'Suffering & Sacrifice',
-  wrathful: 'Wrathful Determination',
-};
-
-function insidiantGuns(
-  shortId: string, level: ShootoutLevel, ploys: InsidiantPloy[], state: ShotState,
-): ShootoutGun[]
-{
+function insidiantGuns(shortId: string, o: InsidiantOptions, state: ShotState): ShootoutGun[] {
   const op = operative('celestian-insidiants', shortId);
+  const canInspire = o.inspiration || o.inspiredAtStart > 0;
   return INSIDIANT_GUNS[shortId].map(name => {
     const p = weapon(op, name);
-    if (!atLeast(level, 'rules')) {
-      return toGun(p);
-    }
     // Inspirational Pyre is printed on the Cremator's card
-    const extra = shortId === 'cremator' ? { kindles: true } : {};
-    if (state.inspired) {
-      // Inspiration: an INSPIRING operative's weapons have Severe
+    const extra = o.inspiration && shortId === 'cremator' ? { kindles: true } : {};
+    if (state.inspired && canInspire) {
+      // an INSPIRING operative's weapons have Severe
       applyWeaponRule(p, 'Severe', null);
       // Inspired Strikes (Warrior): +1 Critical Dmg while INSPIRING
       if (shortId === 'warrior') p.critDmg += 1;
-      // Holy Example: an INSPIRING Superior uses one firefight ploy on itself for free each
-      // turning point: Fervent Hate, Ceaseless against a target without the IMPERIUM keyword
-      if (shortId === 'superior') applyWeaponRule(p, 'Ceaseless', null);
+      // Holy Example: Ceaseless against a target without the IMPERIUM keyword
+      if (o.holyExample && shortId === 'superior') applyWeaponRule(p, 'Ceaseless', null);
     }
-    // Fervent Hate on every shot costs a command point each time: only at the top level
-    if (level === 'max') applyWeaponRule(p, 'Ceaseless', null);
-    // Suspect & Eliminate (strategy ploy): Punishing against a target with a Suspicion token
-    if (ploys.includes('suspect') && state.marked) applyWeaponRule(p, 'Punishing', null);
-    // Suffering & Sacrifice (strategy ploy): Balanced for a shooter that has lost wounds
-    const suffering = ploys.includes('suffering') && state.wounded;
-    return toGun(p, suffering ? 1 : 0, extra);
+    if (state.sometimes && o.ferventHateShare > 0) applyWeaponRule(p, 'Ceaseless', null);
+    if (o.suspect && state.marked) applyWeaponRule(p, 'Punishing', null);
+    return toGun(p, o.suffering && state.wounded ? 1 : 0, extra);
   });
 }
 
-// ploys: the strategy ploys in use. Ignored below the ploys level; all three at the top level.
-export function insidiantTeam(
-  level: ShootoutLevel,
-  list: InsidiantList = 'warriors',
-  ploys: InsidiantPloy[] = ['suspect', 'suffering'],
-): ShootoutTeam
-{
-  const active = level === 'max' ? insidiantPloys : atLeast(level, 'ploys') ? ploys : [];
-  const operatives = insidiantLists[list].models.map(([shortId, count]): ShootoutOperative => {
+export function buildInsidiants(o: InsidiantOptions): ShootoutTeam {
+  const operatives = insidiantLists[o.list].models.map(([shortId, count]): ShootoutOperative => {
     const op = operative('celestian-insidiants', shortId);
     return {
       name: shortId,
       count,
       wounds: op.wounds,
       save: op.save,
-      guns: state => insidiantGuns(shortId, level, active, state),
-      // Wrathful Determination (strategy ploy): reroll one defence dice while on an Engage order
+      guns: state => insidiantGuns(shortId, o, state),
       defence: defender => {
-        if (active.includes('wrathful')) defender.reroll = Ability.Balanced;
+        if (o.wrathful) defender.reroll = Ability.Balanced;
       },
     };
   });
-  const team: ShootoutTeam = { name: 'Celestian Insidiants', operatives };
-  if (atLeast(level, 'rules')) {
-    team.inspiration = {
-      onKillOfWounds: 6, // Inspiration: incapacitating an operative with 6 or more wounds
-      mentor: 'superior', // Spiritual Mentor: one friendly operative each turning point
-      everyone: level === 'max',
-    };
-    // Saintly Relics: one D6 (two if INSPIRING), a 6 ignores one attack dice; one dice a turning
-    // point and two a battle
+  const team: ShootoutTeam = { name: 'Celestian Insidiants', operatives, sometimes: o.ferventHateShare };
+  if (o.inspiration || o.inspiredAtStart > 0) {
+    team.inspiration = o.inspiration
+      ? { onKillOfWounds: 6, mentor: 'superior', startChance: o.inspiredAtStart }
+      : { startChance: o.inspiredAtStart };
+  }
+  if (o.relics) {
     team.relics = {
       mode: SaintlyRelicsNormal, inspiredMode: SaintlyRelicsInspiring, perTurningPoint: 1, perBattle: 2,
     };
   }
   // Suspect & Eliminate marks one operative and every other within 2" of it: taken as two
-  if (active.includes('suspect')) team.marks = 2;
+  if (o.suspect) team.marks = 2;
   return team;
+}
+
+export function insidiantTeam(
+  level: ShootoutLevel,
+  list: InsidiantList = 'warriors',
+  ploys: InsidiantPloy[] = ['suspect', 'suffering'],
+): ShootoutTeam
+{
+  return buildInsidiants(insidiantOptions(level, list, ploys));
 }

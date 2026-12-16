@@ -59,7 +59,9 @@ function shot(
   const victim = find(enemy, target);
   let best: Shot | undefined;
   for (const gun of find(team, shooter).guns({ ...plainShot, ...state })) {
-    const probs = damageProbs(gun, victim, defaultShootoutOptions.coverChance);
+    // the target dodges as often as its team does in the battles (Aerial Agility)
+    const probs = damageProbs(gun, victim, defaultShootoutOptions.coverChance, false, 0,
+      { dodge: enemy.dodgeChance ?? 0 });
     let kill = 0;
     for (const [dmg, prob] of probs) {
       if (dmg >= victim.wounds) kill += prob;
@@ -120,6 +122,8 @@ maybeDescribe('Vespid Stingwings against Celestian Insidiants shootout', () => {
       const everyone = level === 'max';
       const inUse: InsidiantPloy[] = everyone ? insidiantPloys : level === 'ploys' ? first.ploys : [];
       const suffering = inUse.includes('suffering'), suspect = inUse.includes('suspect');
+      // Fervent Hate is a rule for some shots only; at the top level it is on every Insidiant shot
+      const hate = { sometimes: everyone };
       const shots: Shot[] = [
         shot(v, 'warrior', withDrone, droneLabel, i, 'warrior'),
         ...(limited
@@ -130,15 +134,15 @@ maybeDescribe('Vespid Stingwings against Celestian Insidiants shootout', () => {
         shot(v, 'shadestrain', withDrone, droneLabel, i, 'warrior'),
         shot(v, 'skyblast', withDrone, droneLabel, i, 'warrior'),
         shot(v, 'swarmguard', withDrone, droneLabel, i, 'warrior'),
-        shot(i, 'warrior', { inspired: everyone }, everyone ? 'inspiring' : '', v, 'warrior'),
+        shot(i, 'warrior', { ...hate, inspired: everyone }, everyone ? 'inspiring' : '', v, 'warrior'),
         ...(limited ? [shot(i, 'warrior', { inspired: true }, 'inspiring', v, 'warrior')] : []),
         ...(suffering || suspect
-          ? [shot(i, 'warrior', { inspired: true, marked: suspect, wounded: suffering },
+          ? [shot(i, 'warrior', { ...hate, inspired: true, marked: suspect, wounded: suffering },
             ['inspiring', suffering ? 'wounded' : '', suspect ? 'target has a Suspicion token' : '']
               .filter(Boolean).join(', '), v, 'warrior')]
           : []),
-        shot(i, 'superior', { inspired: rules }, rules ? 'inspiring' : '', v, 'warrior'),
-        shot(i, 'cremator', { inspired: everyone }, everyone ? 'inspiring' : '', v, 'warrior'),
+        shot(i, 'superior', { ...hate, inspired: rules }, rules ? 'inspiring' : '', v, 'warrior'),
+        shot(i, 'cremator', { ...hate, inspired: everyone }, everyone ? 'inspiring' : '', v, 'warrior'),
       ];
       return { id: level, runs, standStill, random, shots };
     });

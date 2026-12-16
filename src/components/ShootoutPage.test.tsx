@@ -72,6 +72,12 @@ function renderPage() {
   return render(<MemoryRouter><ShootoutPage /></MemoryRouter>);
 }
 
+// The published level table. The calculator's "Start from" buttons carry the same level names,
+// so level buttons are looked up inside this table.
+async function levelTable(): Promise<HTMLElement> {
+  return (await screen.findByText('Level and what it adds')).closest('table') as HTMLElement;
+}
+
 function serve(data: unknown, ok = true) {
   global.fetch = jest.fn(() => Promise.resolve({ ok, status: ok ? 200 : 404, json: () => Promise.resolve(data) })) as any;
 }
@@ -103,8 +109,7 @@ describe('ShootoutPage', () => {
   it('shows who ends ahead at every level', async () => {
     serve(fixture);
     renderPage();
-    const table = (await screen.findByText('1. Guns only')).closest('table')!;
-    const rows = within(table).getAllByRole('row').slice(1);
+    const rows = within(await levelTable()).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(5);
     expect(rows[0].textContent).toContain('26%');
     expect(rows[0].textContent).toContain('74%');
@@ -117,22 +122,24 @@ describe('ShootoutPage', () => {
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Level 3: Plus Aerial Guidance' })).toBeTruthy();
     expect(screen.getByText(/Aerial Guidance: Lethal 5\+ and Saturate/)).toBeTruthy();
-    expect(screen.getByText(/Neutron Charge: Piercing 1/)).toBeTruthy(); // from the level before
-    expect(screen.queryByText(/Airborne Predators/)).toBeNull(); // from the level after
-    expect(screen.queryByText(/Insidiants that stand still/)).toBeNull();
+    const detail = within(screen.getByRole('region', { name: 'Level 3: Plus Aerial Guidance' }));
+    expect(detail.getByText(/Neutron Charge: Piercing 1/)).toBeTruthy(); // from the level before
+    expect(detail.queryByText(/Airborne Predators/)).toBeNull(); // from the level after
+    expect(detail.queryByText(/Insidiants that stand still/)).toBeNull();
   });
 
   it('switches level when one is picked', async () => {
     serve(fixture);
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: '4. Plus ploys' }));
+    const levels = within(await levelTable());
+    fireEvent.click(levels.getByRole('button', { name: '4. Plus ploys' }));
     expect(screen.getByRole('heading', { name: 'Level 4: Plus ploys' })).toBeTruthy();
-    expect(screen.getByText(/Airborne Predators/)).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Level 4: Plus ploys' })).getByText(/Airborne Predators:/)).toBeTruthy();
     expect(screen.getByText('Ploys chosen at this level: Suffering & Sacrifice and Wrathful Determination.')).toBeTruthy();
     const still = screen.getByText(/Insidiants that stand still/).closest('li')!;
     expect(still.textContent).toContain('71%');
     expect(still.textContent).toContain('85%');
-    expect(screen.getByRole('button', { name: '4. Plus ploys' }).getAttribute('aria-pressed')).toBe('true');
+    expect(levels.getByRole('button', { name: '4. Plus ploys' }).getAttribute('aria-pressed')).toBe('true');
     // the random-target run is compared with the same lists under focused fire
     const random = screen.getByText(/Nobody choosing targets/).closest('li')!;
     expect(random.textContent).toContain('against superior and eight warriors');
@@ -167,6 +174,14 @@ describe('ShootoutPage', () => {
     renderPage();
     expect(await screen.findByText(/10,000 battles for each setup/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Team matchups' }).getAttribute('href')).toBe('/matchups');
+  });
+
+  it('carries the calculator, and links to it from the top', async () => {
+    serve(fixture);
+    renderPage();
+    await levelTable();
+    expect(screen.getByRole('heading', { name: 'Calculator: set every switch yourself' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'the calculator' }).getAttribute('href')).toBe('#calculator');
   });
 
   it('reports a failed load', async () => {

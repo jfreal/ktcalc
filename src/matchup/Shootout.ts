@@ -1,4 +1,5 @@
 import Model from 'src/Model';
+import Ability from 'src/Ability';
 import { calcDmgProbs } from 'src/CalcEngineShoot';
 import { mulberry32 } from 'src/MonteCarloFightDice';
 import { relicIgnoreProb } from 'src/SaintlyRelics';
@@ -22,6 +23,10 @@ import { relicIgnoreProb } from 'src/SaintlyRelics';
 //   - a few enemy operatives carry a mark each turning point (`marks`)
 //   - a protection with a cap per turning point and per battle (`relics`)
 //   - a weapon that leaves a token dealing D3 damage whenever its victim activates (`fragment`)
+//
+// Things that are true for only some shots (the target is in cover, or obscured, the support
+// operative is close enough, a ploy was paid for) are given as a chance. Each shot's damage table
+// is then the weighted mix of the cases, which is the same as rolling for it on every shot.
 
 // One weapon profile with every buff that applies in the given state already on it.
 export type ShootoutGun = {
@@ -39,9 +44,12 @@ export type ShotState = {
   inspired: boolean; // the shooter is inspired
   marked: boolean; // the target carries one of this team's marks
   wounded: boolean; // the shooter has lost at least one wound
+  sometimes: boolean; // this is one of the shots the team's `sometimes` buff is on
 };
 
-export const plainShot: ShotState = { supported: false, boosted: false, inspired: false, marked: false, wounded: false };
+export const plainShot: ShotState = {
+  supported: false, boosted: false, inspired: false, marked: false, wounded: false, sometimes: false,
+};
 
 export type ShootoutOperative = {
   name: string;
@@ -53,8 +61,9 @@ export type ShootoutOperative = {
   guns: (state: ShotState) => ShootoutGun[];
   support?: string; // the friendly operative whose being alive sets `supported`
   // Sets this operative's own protections on the defender Model built for a shot at it. Called
-  // after the cover save has been set, so it may change that too.
-  defence?: (defender: Model, inCover: boolean) => void;
+  // after the cover save has been set, so it may change that too. `dodge` is true for the shots
+  // its team's `dodgeChance` picks.
+  defence?: (defender: Model, inCover: boolean, dodge: boolean) => void;
   ignoresPiercing?: boolean; // shots at it lose Piercing and Piercing Crits
   freePoints?: number; // points it may spend in each of its activations without taking from the pool
 };
@@ -71,8 +80,11 @@ export type ShootoutTeam = {
   inspiration?: {
     onKillOfWounds?: number; // killing an operative with at least this Wounds stat inspires the killer
     mentor?: string; // while alive, this operative inspires one friendly operative each turning point
-    everyone?: boolean; // the whole team starts inspired
+    startChance?: number; // chance each operative starts the battle inspired (1: the whole team)
   };
+  supportChance?: number; // share of its shots a living support operative's buff reaches (default: all)
+  sometimes?: number; // share of its shots that have `ShotState.sometimes` (default: none)
+  dodgeChance?: number; // share of the shots at it for which `defence` is told to dodge (default: none)
   relics?: {
     mode: number; // SaintlyRelics mode for a target that is not inspired
     inspiredMode: number; // and for one that is
@@ -90,6 +102,7 @@ export type ShootoutOptions = {
   seed: number;
   turningPoints: number;
   coverChance: number; // chance the target of any one shot is in cover (0..1)
+  obscuredChance: number; // chance it is obscured: crits count as normal hits and one hit is discarded
   injured: boolean; // an operative under half its wounds hits on one worse
   policy: ShootoutPolicy;
 };
@@ -99,6 +112,7 @@ export const defaultShootoutOptions: ShootoutOptions = {
   seed: 24601,
   turningPoints: 4,
   coverChance: 0.5,
+  obscuredChance: 0,
   injured: true,
   policy: 'focus',
 };
@@ -129,10 +143,17 @@ export type ShotTable = {
   relicUse: number; // chance the shot spends one of the target team's relic ignores
 };
 
-function mixed(open: Map<number, number>, cover: Map<number, number>, coverChance: number): Map<number, number> {
-  const result = new Map<number, number>();
-  for (const [dmg, prob] of open) result.set(dmg, (result.get(dmg) ?? 0) + prob * (1 - coverChance));
-  for (const [dmg, prob] of cover) result.set(dmg, (result.get(dmg) ?? 0) + prob * coverChance);
+// Adds `weight` of one distribution into a running mix.
+function addInto(mix: Map<number, number>, probs: Map<number, number>, weight: number): void {
+  for (const [dmg, prob] of probs) mix.set(dmg, (mix.get(dmg) ?? 0) + prob * weight);
+}
+
+// [value, weight] for a yes/no condition that holds with this chance; cases that cannot happen are left out.
+function cases(chance: number): [boolean, number][] {
+  const p = Math.max(0, Math.min(1, chance));
+  const result: [boolean, number][] = [];
+  if (p < 1) result.push([false, 1 - p]);
+  if (p > 0) result.push([true, p]);
   return result;
 }
 
@@ -142,12 +163,37 @@ export function averageDamage(probs: Map<number, number>): number {
   return total;
 }
 
+// The exact engine is the slow part, and a live calculator asks for the same shots again and
+// again as its controls move, so its answers are kept. Callers must not change a returned map.
+const engineCache = new Map<string, Map<number, number>>();
+const ENGINE_CACHE_LIMIT = 20000;
+const modelKey = (model: Model) =>
+  JSON.stringify(model, (_key, value) => value instanceof Set ? Array.from(value).sort() : value);
+
+function engineDmgProbs(attacker: Model, defender: Model): Map<number, number> {
+  const key = modelKey(attacker) + modelKey(defender);
+  let probs = engineCache.get(key);
+  if (!probs) {
+    if (engineCache.size >= ENGINE_CACHE_LIMIT) engineCache.clear();
+    probs = calcDmgProbs(attacker, defender);
+    engineCache.set(key, probs);
+  }
+  return probs;
+}
+
+// What can be true of the target for one shot, each as a chance.
+export type TargetOdds = {
+  obscured?: number; // the target is obscured
+  dodge?: number; // the target's `defence` is told to dodge
+};
+
 export function damageProbs(
   gun: ShootoutGun,
   target: ShootoutOperative,
   coverChance: number,
   shooterInjured: boolean = false,
   relicMode: number = 0,
+  odds: TargetOdds = {},
 ): Map<number, number>
 {
   let attacker = gun.attacker;
@@ -157,28 +203,32 @@ export function damageProbs(
   if (target.ignoresPiercing && (attacker.apx > 0 || attacker.px > 0)) {
     attacker = attacker.withProp('apx', 0).setProp('px', 0);
   }
-  const defenderFor = (inCover: boolean) => {
-    const defender = Model.basicDefender(target.save, target.wounds);
-    defender.saintlyRelics = relicMode;
-    defender.autoNorms = inCover && !gun.saturate ? 1 : 0;
-    target.defence?.(defender, defender.autoNorms > 0);
-    return defender;
-  };
-  const open = calcDmgProbs(attacker, defenderFor(false));
-  if (coverChance <= 0) return open;
-  return mixed(open, calcDmgProbs(attacker, defenderFor(true)), coverChance);
+  const result = new Map<number, number>();
+  for (const [inCover, coverWeight] of cases(coverChance)) {
+    for (const [obscured, obscuredWeight] of cases(odds.obscured ?? 0)) {
+      for (const [dodge, dodgeWeight] of cases(odds.dodge ?? 0)) {
+        const defender = Model.basicDefender(target.save, target.wounds);
+        defender.saintlyRelics = relicMode;
+        defender.autoNorms = inCover && !gun.saturate ? 1 : 0;
+        if (obscured) defender.abilities.add(Ability.ObscuredTarget);
+        target.defence?.(defender, defender.autoNorms > 0, dodge);
+        addInto(result, engineDmgProbs(attacker, defender), coverWeight * obscuredWeight * dodgeWeight);
+      }
+    }
+  }
+  return result;
 }
 
-export function shotTable(
+// Turns a damage distribution into the forms the simulation needs. `withoutRelic` is the same
+// shot at a target with no relic, where the target has one.
+function tableFromProbs(
   gun: ShootoutGun,
   target: ShootoutOperative,
-  coverChance: number,
-  shooterInjured: boolean = false,
-  relicMode: number = 0,
-  boosted: boolean = false,
+  probs: Map<number, number>,
+  withoutRelic: Map<number, number> | undefined,
+  boosted: boolean,
 ): ShotTable
 {
-  const probs = damageProbs(gun, target, coverChance, shooterInjured, relicMode);
   const damage = Array.from(probs.keys()).sort((x, y) => x - y);
   const cumulative: number[] = [];
   let running = 0;
@@ -203,11 +253,66 @@ export function shotTable(
   // spends an ignore depends on the dice, which the damage totals no longer show. Estimated from
   // how much damage the relic removes on average: one ignore removes about one normal hit.
   let relicUse = 0;
-  if (relicIgnoreProb(relicMode) > 0 && gun.attacker.normDmg > 0) {
-    const without = averageDamage(damageProbs(gun, target, coverChance, shooterInjured, 0));
-    relicUse = Math.max(0, Math.min(1, (without - averageDamage(probs)) / gun.attacker.normDmg));
+  if (withoutRelic && gun.attacker.normDmg > 0) {
+    relicUse = Math.max(0, Math.min(1, (averageDamage(withoutRelic) - averageDamage(probs)) / gun.attacker.normDmg));
   }
   return { gun, boosted, damage, cumulative, kill, expected, relicUse };
+}
+
+export function shotTable(
+  gun: ShootoutGun,
+  target: ShootoutOperative,
+  coverChance: number,
+  shooterInjured: boolean = false,
+  relicMode: number = 0,
+  boosted: boolean = false,
+  odds: TargetOdds = {},
+): ShotTable
+{
+  const probs = damageProbs(gun, target, coverChance, shooterInjured, relicMode, odds);
+  const withoutRelic = relicIgnoreProb(relicMode) > 0
+    ? damageProbs(gun, target, coverChance, shooterInjured, 0, odds)
+    : undefined;
+  return tableFromProbs(gun, target, probs, withoutRelic, boosted);
+}
+
+// The tables for every profile one operative may fire in `state`, where `state.supported` says
+// only that its support operative is alive. Whether the support's buff reaches this shot, and
+// whether it is one of the team's `sometimes` shots, are mixed in by their chances. Every case
+// must offer the same profiles in the same order.
+function mixedShotTables(
+  team: ShootoutTeam,
+  operative: ShootoutOperative,
+  state: ShotState,
+  target: ShootoutOperative,
+  coverChance: number,
+  odds: TargetOdds,
+  shooterInjured: boolean,
+  relicMode: number,
+): ShotTable[]
+{
+  const withRelic = relicIgnoreProb(relicMode) > 0;
+  let guns: ShootoutGun[] | undefined;
+  const probs: Map<number, number>[] = [], withoutRelic: Map<number, number>[] = [];
+  for (const [supported, supportWeight] of state.supported ? cases(team.supportChance ?? 1) : cases(0)) {
+    for (const [sometimes, sometimesWeight] of cases(team.sometimes ?? 0)) {
+      const caseGuns = operative.guns({ ...state, supported, sometimes });
+      guns = guns ?? caseGuns;
+      if (caseGuns.length !== guns.length) {
+        throw new Error(`${team.name} ${operative.name}: its profiles change with the shot`);
+      }
+      const weight = supportWeight * sometimesWeight;
+      caseGuns.forEach((gun, g) => {
+        probs[g] = probs[g] ?? new Map<number, number>();
+        addInto(probs[g], damageProbs(gun, target, coverChance, shooterInjured, relicMode, odds), weight);
+        if (withRelic) {
+          withoutRelic[g] = withoutRelic[g] ?? new Map<number, number>();
+          addInto(withoutRelic[g], damageProbs(gun, target, coverChance, shooterInjured, 0, odds), weight);
+        }
+      });
+    }
+  }
+  return (guns ?? []).map((gun, g) => tableFromProbs(gun, target, probs[g], withRelic ? withoutRelic[g] : undefined, state.boosted));
 }
 
 type SideState = {
@@ -261,10 +366,13 @@ function newSide(team: ShootoutTeam, enemy: ShootoutTeam): SideState {
   };
 }
 
-function reset(side: SideState, enemyModels: number): void {
+function reset(side: SideState, enemyModels: number, rng: () => number): void {
+  const startChance = side.team.inspiration?.startChance ?? 0;
   side.wounds = side.op.map(i => side.team.operatives[i].wounds);
   side.ready = side.op.map(() => false);
-  side.inspired = side.op.map(() => !!side.team.inspiration?.everyone);
+  // no roll where the answer is certain, so a team that never or always starts inspired
+  // leaves the dice of the battle as they were
+  side.inspired = side.op.map(() => startChance >= 1 || (startChance > 0 && rng() < startChance));
   side.kindled = side.op.map(() => false);
   side.tokens = side.op.map(() => 0);
   side.marked = Array.from({ length: enemyModels }, () => false);
@@ -286,6 +394,13 @@ const POINT_PRICE_SCARCE = 0.1;
 // One way to take a shot: which profile, what it is worth, and how many points it costs.
 type ShotOption = { table: ShotTable; value: number; cost: number };
 
+// A shootout that can be run a few battles at a time, so a page can show the result as it firms up.
+export type ShootoutRunner = {
+  run: (battles: number) => void; // fight this many more battles
+  battles: () => number; // how many have been fought
+  result: () => ShootoutResult; // the averages over the battles so far
+};
+
 // Simulates the shootout. Team a and team b follow the same rules and the same targeting policy;
 // who activates first each turning point is a coin flip.
 export function runShootout(
@@ -293,6 +408,18 @@ export function runShootout(
   b: ShootoutTeam,
   options: Partial<ShootoutOptions> = {},
 ): ShootoutResult
+{
+  const runner = prepareShootout(a, b, options);
+  runner.run({ ...defaultShootoutOptions, ...options }.sims);
+  return runner.result();
+}
+
+// `sims` is ignored here: the runner fights as many battles as it is asked for.
+export function prepareShootout(
+  a: ShootoutTeam,
+  b: ShootoutTeam,
+  options: Partial<ShootoutOptions> = {},
+): ShootoutRunner
 {
   const opts = { ...defaultShootoutOptions, ...options };
   const rng = mulberry32(opts.seed);
@@ -304,6 +431,9 @@ export function runShootout(
     side.ready[model] = false;
     side.aliveByOp[side.op[model]]--;
   };
+
+  const targetOdds = (targetSide: SideState): TargetOdds =>
+    ({ obscured: opts.obscuredChance, dodge: targetSide.team.dodgeChance ?? 0 });
 
   const relicModeFor = (side: SideState, model: number): number => {
     const relics = side.team.relics;
@@ -326,6 +456,7 @@ export function runShootout(
       inspired: side.inspired[model],
       marked: side.marked[target],
       wounded: side.wounds[model] < operative.wounds,
+      sometimes: false, // mixed in by its chance when the tables are built
     };
     const injured = opts.injured && side.wounds[model] * 2 < operative.wounds;
     const relicMode = relicModeFor(other, target);
@@ -335,8 +466,9 @@ export function runShootout(
         + targetOp) * RELIC_MODES + relicMode;
       let tables = side.tables[index];
       if (!tables) {
-        tables = operative.guns({ ...state }).map(gun => shotTable(
-          gun, other.team.operatives[targetOp], opts.coverChance, injured, relicMode, boosted));
+        tables = mixedShotTables(
+          side.team, operative, { ...state }, other.team.operatives[targetOp], opts.coverChance,
+          targetOdds(other), injured, relicMode);
         side.tables[index] = tables;
       }
       return tables;
@@ -350,16 +482,15 @@ export function runShootout(
     const other = sides[1 - s];
     const enemyModels = other.team.operatives.reduce((sum, o) => sum + o.count, 0);
     side.threat = side.team.operatives.map(operative => [false, true].map(supported => {
-      let best = 0;
-      for (const gun of operative.guns({ ...plainShot, supported })) {
-        let share = 0;
-        for (const victim of other.team.operatives) {
-          const table = shotTable(gun, victim, opts.coverChance);
-          share += table.expected[victim.wounds] / victim.wounds * victim.count / enemyModels;
-        }
-        best = Math.max(best, share);
+      const shares: number[] = [];
+      for (const victim of other.team.operatives) {
+        const tables = mixedShotTables(
+          side.team, operative, { ...plainShot, supported }, victim, opts.coverChance, targetOdds(other), false, 0);
+        tables.forEach((table, g) => {
+          shares[g] = (shares[g] ?? 0) + table.expected[victim.wounds] / victim.wounds * victim.count / enemyModels;
+        });
       }
-      return best;
+      return Math.max(0, ...shares);
     }));
     let total = 0, shooters = 0;
     side.team.operatives.forEach((operative, op) => {
@@ -580,9 +711,10 @@ export function runShootout(
   const totals = sides.map(() => ({ kills: zeros(), killShare: zeros(), woundShare: zeros(), ahead: 0, silenced: 0 }));
   let level = 0;
 
-  for (let sim = 0; sim < opts.sims; sim++) {
-    reset(sides[0], sides[1].op.length);
-    reset(sides[1], sides[0].op.length);
+  let fought = 0;
+  const battle = (): void => {
+    reset(sides[0], sides[1].op.length, rng);
+    reset(sides[1], sides[0].op.length, rng);
     for (let tp = 0; tp < opts.turningPoints; tp++) {
       if (livingShooters(sides[0]) > 0 || livingShooters(sides[1]) > 0) {
         startTurningPoint(sides[0], sides[1]);
@@ -613,14 +745,24 @@ export function runShootout(
     else level++;
     if (livingShooters(sides[1]) === 0) totals[0].silenced++;
     if (livingShooters(sides[0]) === 0) totals[1].silenced++;
-  }
+    fought++;
+  };
 
-  const finish = (t: typeof totals[number]): ShootoutSide => ({
-    kills: t.kills.map(v => v / opts.sims),
-    killShare: t.killShare.map(v => v / opts.sims),
-    woundShare: t.woundShare.map(v => v / opts.sims),
-    ahead: t.ahead / opts.sims,
-    silenced: t.silenced / opts.sims,
-  });
-  return { a: finish(totals[0]), b: finish(totals[1]), level: level / opts.sims };
+  const finish = (t: typeof totals[number]): ShootoutSide => {
+    const n = Math.max(1, fought);
+    return {
+      kills: t.kills.map(v => v / n),
+      killShare: t.killShare.map(v => v / n),
+      woundShare: t.woundShare.map(v => v / n),
+      ahead: t.ahead / n,
+      silenced: t.silenced / n,
+    };
+  };
+  return {
+    run: (battles: number) => {
+      for (let n = 0; n < battles; n++) battle();
+    },
+    battles: () => fought,
+    result: () => ({ a: finish(totals[0]), b: finish(totals[1]), level: level / Math.max(1, fought) }),
+  };
 }

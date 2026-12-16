@@ -3,10 +3,15 @@ import Ability from 'src/Ability';
 import { SaintlyRelicsInspiring, SaintlyRelicsNormal } from 'src/SaintlyRelics';
 import { ShootoutTeam, ShotState, plainShot } from 'src/matchup/Shootout';
 import {
+  buildInsidiants,
+  buildVespids,
   insidiantLists,
+  insidiantOptions,
   insidiantTeam,
+  presetSetup,
   shootoutLevels,
   vespidLists,
+  vespidOptions,
   vespidTeam,
 } from 'src/matchup/VespidVsInsidiants';
 
@@ -20,11 +25,12 @@ const gun = (team: ShootoutTeam, name: string, state: Partial<ShotState> = {}, w
 const models = (team: ShootoutTeam) => team.operatives.reduce((sum, o) => sum + o.count, 0);
 const shooters = (team: ShootoutTeam) =>
   team.operatives.reduce((sum, o) => sum + (o.guns(plainShot).length > 0 ? o.count : 0), 0);
-const defenderOf = (team: ShootoutTeam, name: string, inCover = false) => {
+// the defender Model for a shot at this operative; dodge: one of the shots its team dodges
+const defenderOf = (team: ShootoutTeam, name: string, inCover = false, dodge = false) => {
   const o = op(team, name);
   const defender = Model.basicDefender(o.save, o.wounds);
   defender.autoNorms = inCover ? 1 : 0;
-  o.defence?.(defender, inCover);
+  o.defence?.(defender, inCover, dodge);
   return defender;
 };
 
@@ -132,9 +138,12 @@ describe('Vespid Stingwings', () => {
   });
 
   it('use Aerial Agility from the ploys level, unless it is switched off', () => {
-    expect(defenderOf(vespidTeam('drone'), 'warrior').has(Ability.AerialAgility)).toBe(false);
-    expect(defenderOf(vespidTeam('ploys'), 'warrior').has(Ability.AerialAgility)).toBe(true);
-    expect(defenderOf(vespidTeam('ploys', 'mixed', false), 'warrior').has(Ability.AerialAgility)).toBe(false);
+    // which shots it works against is the team's dodge chance; the operative only applies it
+    expect(vespidTeam('drone').dodgeChance).toBe(0);
+    expect(vespidTeam('ploys').dodgeChance).toBe(1);
+    expect(vespidTeam('ploys', 'mixed', false).dodgeChance).toBe(0);
+    expect(defenderOf(vespidTeam('ploys'), 'warrior', false, true).has(Ability.AerialAgility)).toBe(true);
+    expect(defenderOf(vespidTeam('ploys'), 'warrior', false, false).has(Ability.AerialAgility)).toBe(false);
   });
 
   it('have no limit on Communion at the top level', () => {
@@ -180,7 +189,7 @@ describe('Celestian Insidiants', () => {
 
   it('become INSPIRING by killing, through the Superior and through a Cremator', () => {
     const team = insidiantTeam('rules', 'cremators');
-    expect(team.inspiration).toEqual({ onKillOfWounds: 6, mentor: 'superior', everyone: false });
+    expect(team.inspiration).toEqual({ onKillOfWounds: 6, mentor: 'superior', startChance: 0 });
     expect(gun(team, 'cremator').kindles).toBe(true);
     expect(insidiantTeam('guns', 'cremators').inspiration).toBeUndefined();
     expect(gun(insidiantTeam('guns', 'cremators'), 'cremator').kindles).toBeUndefined();
@@ -222,10 +231,11 @@ describe('Celestian Insidiants', () => {
 
   it('switch everything on at the top level', () => {
     const team = insidiantTeam('max');
-    expect(team.inspiration!.everyone).toBe(true);
+    expect(team.inspiration!.startChance).toBe(1);
+    expect(team.sometimes).toBe(1); // Fervent Hate on every shot
     expect(team.marks).toBe(2);
     expect(defenderOf(team, 'warrior').reroll).toBe(Ability.Balanced);
-    const pistol = gun(team, 'warrior', { inspired: true, marked: true, wounded: true }).attacker;
+    const pistol = gun(team, 'warrior', { inspired: true, marked: true, wounded: true, sometimes: true }).attacker;
     expect(pistol.reroll).toBe(Ability.RerollMostCommonFailPlusBalanced); // Fervent Hate and Suffering & Sacrifice
     expect(pistol.has(Ability.Punishing)).toBe(true);
     expect(pistol.has(Ability.Severe)).toBe(true);
@@ -234,4 +244,80 @@ describe('Celestian Insidiants', () => {
 
 it('has five levels, each a superset of the one before', () => {
   expect(shootoutLevels).toEqual(['guns', 'rules', 'drone', 'ploys', 'max']);
+});
+
+describe('one switch at a time', () => {
+  const bareVespids = vespidOptions('guns'), bareInsidiants = insidiantOptions('guns');
+
+  it('builds the same team from a level and from that level\'s switches', () => {
+    for (const level of shootoutLevels) {
+      const fromLevel = gun(vespidTeam(level), 'warrior', { supported: true, boosted: true }).attacker;
+      const fromSwitches = gun(buildVespids(vespidOptions(level)), 'warrior', { supported: true, boosted: true }).attacker;
+      expect(fromSwitches).toEqual(fromLevel);
+    }
+  });
+
+  it('turns on one Vespid rule without the others', () => {
+    const charged = buildVespids({ ...bareVespids, neutronCharge: true });
+    expect(gun(charged, 'warrior').attacker.apx).toBe(1);
+    expect(gun(charged, 'warrior').attacker.autoNorms).toBe(0); // no Warrior Instincts
+    expect(charged.closestOnly).toBeUndefined(); // no Communion
+
+    const instincts = buildVespids({ ...bareVespids, warriorInstincts: true });
+    expect(gun(instincts, 'warrior').attacker.autoNorms).toBe(1);
+    expect(gun(instincts, 'warrior').attacker.apx).toBe(0);
+
+    const predators = buildVespids({ ...bareVespids, airbornePredators: true });
+    expect(gun(predators, 'warrior').attacker.reroll).toBe(Ability.Balanced);
+
+    const hidden = buildVespids({ ...bareVespids, camouflage: true });
+    expect(op(hidden, 'shadestrain').ignoresPiercing).toBe(true);
+  });
+
+  it('passes the drone and Aerial Agility shares to the engine', () => {
+    const team = buildVespids({ ...bareVespids, droneShare: 0.6, agilityShare: 0.25 });
+    expect(team.supportChance).toBe(0.6);
+    expect(team.dodgeChance).toBe(0.25);
+    // the buff itself is whole; the engine decides which shots get it
+    expect(gun(team, 'warrior', { supported: true }).attacker.lethal).toBe(5);
+    expect(gun(team, 'warrior').attacker.lethal).toBe(0);
+    expect(buildVespids(bareVespids).supportChance).toBe(0);
+  });
+
+  it('starts a share of the Insidiants INSPIRING without the rules that spread it', () => {
+    const team = buildInsidiants({ ...bareInsidiants, inspiredAtStart: 0.5 });
+    expect(team.inspiration).toEqual({ startChance: 0.5 });
+    const pistol = gun(team, 'warrior', { inspired: true }).attacker;
+    expect([pistol.critDmg, pistol.has(Ability.Severe)]).toEqual([5, true]);
+    expect(gun(buildInsidiants({ ...bareInsidiants, list: 'cremators', inspiredAtStart: 0.5 }), 'cremator').kindles)
+      .toBeUndefined();
+    // Holy Example is its own switch
+    expect(gun(team, 'superior', { inspired: true }).attacker.reroll).toBe(Ability.None);
+  });
+
+  it('puts Fervent Hate on a share of shots', () => {
+    const team = buildInsidiants({ ...bareInsidiants, ferventHateShare: 0.3 });
+    expect(team.sometimes).toBe(0.3);
+    expect(gun(team, 'warrior', { sometimes: true }).attacker.reroll).toBe(Ability.RerollMostCommonFail);
+    expect(gun(team, 'warrior').attacker.reroll).toBe(Ability.None);
+    expect(buildInsidiants(bareInsidiants).sometimes).toBe(0);
+  });
+
+  it('turns on one Insidiant ploy without the others', () => {
+    const relics = buildInsidiants({ ...bareInsidiants, relics: true });
+    expect(relics.relics!.perBattle).toBe(2);
+    expect(relics.inspiration).toBeUndefined();
+    const wrathful = buildInsidiants({ ...bareInsidiants, wrathful: true });
+    expect(defenderOf(wrathful, 'warrior').reroll).toBe(Ability.Balanced);
+    expect(wrathful.marks).toBeUndefined();
+  });
+
+  it('starts the calculator from each side\'s best list', () => {
+    const setup = presetSetup('ploys');
+    expect([setup.vespids.list, setup.insidiants.list]).toEqual(['mixed', 'cremators']);
+    expect([setup.insidiants.suspect, setup.insidiants.suffering, setup.insidiants.wrathful]).toEqual([false, true, true]);
+    expect([setup.cover, setup.obscured]).toEqual([0.5, 0]);
+    expect(presetSetup('guns').vespids.droneShare).toBe(0);
+    expect(presetSetup('max').insidiants.ferventHateShare).toBe(1);
+  });
 });

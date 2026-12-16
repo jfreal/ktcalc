@@ -4,11 +4,12 @@ import { Link } from 'react-router-dom';
 import 'src/components/MatchupPage.css';
 import 'src/components/ShootoutPage.css';
 import Seo from 'src/components/Seo';
+import ShootoutCalculator from 'src/components/ShootoutCalculator';
+import { AheadBar, KillsTable, oneDecimal, pct } from 'src/components/ShootoutParts';
 import {
   ShootoutData,
   ShootoutLevelId,
   ShootoutLevelResult,
-  ShootoutOutcome,
   ShootoutRun,
   headlineRun,
   operativeLabel,
@@ -38,22 +39,6 @@ type LoadState =
   | { status: 'loading' }
   | { status: 'ok'; data: ShootoutData }
   | { status: 'error'; message: string };
-
-const pct = (value: number) => `${Math.round(value * 100)}%`;
-const oneDecimal = (value: number) => value.toFixed(1);
-
-// Who ends ahead, as one bar: Vespids from the left, Insidiants from the right, ties in between.
-const AheadBar: React.FC<{ run: ShootoutOutcome }> = ({ run }) => (
-  <div
-    className="Shootout-bar"
-    role="img"
-    aria-label={`Vespids ahead ${pct(run.a.ahead)}, Insidiants ahead ${pct(run.b.ahead)}`}
-  >
-    <span className="Shootout-barVespid" style={{ width: `${run.a.ahead * 100}%` }} />
-    <span className="Shootout-barTied" style={{ width: `${run.level * 100}%` }} />
-    <span className="Shootout-barInsidiant" style={{ width: `${run.b.ahead * 100}%` }} />
-  </div>
-);
 
 const ShootoutPage: React.FC = () => {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
@@ -91,7 +76,7 @@ const ShootoutPage: React.FC = () => {
     <main className="Matchup Shootout" style={themeVars}>
       <Seo
         title="Vespid Stingwings vs Celestian Insidiants: Whose Shooting Is Better? | ktcalc"
-        description="A Kill Team 2024 shootout between Vespid Stingwings and Celestian Insidiants, simulated shot by shot at five levels of buffs, from bare guns to every ability at once."
+        description="A Kill Team 2024 shootout between Vespid Stingwings and Celestian Insidiants, simulated shot by shot at five levels of buffs, with a live calculator to switch each rule on and off."
         path={`${SHOOTOUT_PATH}/`}
       />
       <p className="Shootout-crumb"><Link to="/matchups">Team matchups</Link></p>
@@ -100,6 +85,10 @@ const ShootoutPage: React.FC = () => {
         Both teams stand in range and trade shots for four turning points, one operative at a time. Dead operatives
         stop shooting. The question is who has killed the larger share of the other team at the end, and how
         that answer moves as abilities are switched on.
+      </p>
+      <p className="Matchup-lede">
+        The table below shows five fixed levels. To set every switch yourself, use{' '}
+        <a href="#calculator">the calculator</a>.
       </p>
 
       {state.status === 'loading' && <p>Loading&hellip;</p>}
@@ -157,7 +146,7 @@ const ShootoutPage: React.FC = () => {
           </p>
 
           {level && headline && (
-            <>
+            <section className="Shootout-detail" aria-labelledby="level">
               <h2 id="level">Level {shootoutLevelText.indexOf(text) + 1}: {text.title}</h2>
               <p className="Matchup-notes">{text.adds}</p>
               <div className="Matchup-pair">
@@ -186,34 +175,7 @@ const ShootoutPage: React.FC = () => {
                 far, out of {modelCount(data.insidiantLists, headline.insidiants)} Insidiants
                 and {modelCount(data.vespidLists, headline.vespids)} Vespids.
               </p>
-              <div className="Matchup-tableWrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">By the end of</th>
-                      {headline.a.kills.map((_, tp) => <th key={tp} scope="col">Turning point {tp + 1}</th>)}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>Insidiants killed by Vespids</td>
-                      {headline.a.kills.map((kills, tp) => <td key={tp}>{oneDecimal(kills)}</td>)}
-                    </tr>
-                    <tr>
-                      <td>Vespids killed by Insidiants</td>
-                      {headline.b.kills.map((kills, tp) => <td key={tp}>{oneDecimal(kills)}</td>)}
-                    </tr>
-                    <tr>
-                      <td>Share of the Insidiant team killed</td>
-                      {headline.a.killShare.map((share, tp) => <td key={tp}>{pct(share)}</td>)}
-                    </tr>
-                    <tr>
-                      <td>Share of the Vespid team killed</td>
-                      {headline.b.killShare.map((share, tp) => <td key={tp}>{pct(share)}</td>)}
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+              <KillsTable run={headline} />
 
               <h3>Does the list matter?</h3>
               <div className="Matchup-tableWrap">
@@ -283,9 +245,16 @@ const ShootoutPage: React.FC = () => {
                   not {pct(level.runs[0].a.ahead)}. Focused fire helps the Insidiants more.
                 </li>
               </ul>
-            </>
+            </section>
           )}
 
+        </>
+      )}
+
+      <ShootoutCalculator />
+
+      {data && (
+        <>
           <h2 id="methodology">What this is, and what it is not</h2>
           <ul className="Matchup-notes">
             <li>
@@ -304,6 +273,10 @@ const ShootoutPage: React.FC = () => {
             <li>
               Each shot&rsquo;s damage comes from the same exact engine as the shooting calculator. The order of
               events is rolled: {data.sims.toLocaleString('en-US')} battles for each setup.
+            </li>
+            <li>
+              The calculator fights fewer battles, so its numbers can sit a point or two from the table&rsquo;s.
+              A share (the drone buff on 60% of shots, say) is rolled for each shot on its own.
             </li>
             <li>
               The target of each shot is in cover half the time. An operative under half its wounds hits on one
