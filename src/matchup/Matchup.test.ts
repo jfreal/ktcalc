@@ -48,8 +48,23 @@ describe('parseWeapon', () => {
 
   it('keeps once-per-game and shared support weapons out of the every-activation pool', () => {
     expect(parseWeapon(weapon({ rules: ['Limited 1'] })).limited).toBe(true);
-    expect(parseWeapon(weapon({ name: 'Frag grenade' })).limited).toBe(true);
+    expect(parseWeapon(weapon({ name: 'Melta bomb', is_grenade_or_bomb: true })).limited).toBe(true);
     expect(parseWeapon(weapon({ name: 'Archeotech beam (PSA)' })).support).toBe(true);
+  });
+
+  it('treats a thrown grenade as a one-use weapon and a grenade launcher as a gun', () => {
+    const frag = parseWeapon(weapon({ name: 'Frag grenade', rules: ['Range 6"', 'Blast 2"', 'Limited 1', 'Saturate'] }));
+    expect(frag.limited).toBe(true);
+    expect(frag.grenade).toBe(true);
+    for (const name of ['Grenade launcher (frag)', 'Auxiliary grenade launcher (krak)', 'Neutron grenade launcher']) {
+      const launcher = parseWeapon(weapon({ name, rules: ['Blast 2"'] }));
+      expect(launcher.limited).toBe(false);
+      expect(launcher.grenade).toBe(false);
+    }
+    // a grenade with no Limited rule on its card is thrown every activation; it is still a grenade
+    const hallucinogen = parseWeapon(weapon({ name: 'Hallucinogen grenade', rules: ['Range 6"', 'Blast 2"', 'Lethal 5+'] }));
+    expect(hallucinogen.limited).toBe(false);
+    expect(hallucinogen.grenade).toBe(true);
   });
 
   it('marks guns that only reach charge distance as point-blank', () => {
@@ -248,6 +263,36 @@ describe('fielded teams', () => {
     const player = team.operatives.find(o => o.id.endsWith('-player') && !o.id.endsWith('lead-player'))!;
     expect(player.ranged.map(w => w.name)).not.toContain('Fusion pistol');
     expect(player.ranged.length).toBeGreaterThan(0);
+  });
+
+  it('keeps grenade launchers in the shooting pool and one-use grenades out of it', () => {
+    const fielded = (factionId: string, operativeId: string) => {
+      const faction = factions.find(f => f.id === factionId)!;
+      const team = buildFieldedTeam(faction, fieldedTeams[factionId].models, registry);
+      return team.operatives.find(o => o.id === operativeId)!;
+    };
+    const ranged = (factionId: string, operativeId: string) => fielded(factionId, operativeId).ranged.map(w => w.name);
+    // the Skyblast's only gun: dropping it left the team one shooter short
+    expect(ranged('vespid-stingwings', 'vp-skyblast')).toEqual(['Neutron grenade launcher']);
+    expect(ranged('kasrkin', 'kasrkin-gunner')).toEqual(
+      expect.arrayContaining(['Grenade launcher (frag)', 'Grenade launcher (krak)']));
+    expect(ranged('kasrkin', 'kasrkin-gunner')).not.toContain('Frag grenade');
+    expect(ranged('kasrkin', 'kasrkin-gunner')).not.toContain('Krak grenade');
+    // printed with no Limited rule: the Shadowseer throws it every activation
+    expect(ranged('void-dancer-troupe', 'vd-shadowseer')).toContain('Hallucinogen grenade');
+    // the launcher listed a second time as "melee" is a duplicate of the gun, never a fist
+    expect(fielded('deathwatch', 'dw-breacher-veteran').melee.name).not.toMatch(/launcher/i);
+
+    // no fielded operative anywhere fires a Limited weapon or a bomb as its regular gun
+    const limitedNames = new Set(factions.flatMap(f => f.operatives).flatMap(o => o.weapons)
+      .filter(w => w.is_grenade_or_bomb || w.rules.some(r => /^Limited/.test(r))).map(w => w.name));
+    for (const faction of factions) {
+      const team = buildFieldedTeam(faction, fieldedTeams[faction.id].models, registry);
+      for (const o of team.operatives) {
+        expect(o.ranged.map(w => w.name).filter(n => limitedNames.has(n))).toEqual([]);
+        expect(limitedNames.has(o.melee.name)).toBe(false);
+      }
+    }
   });
 
   it('ploys only ever help the side that uses them', () => {
