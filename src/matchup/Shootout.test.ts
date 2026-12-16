@@ -293,6 +293,28 @@ describe(runShootout.name, () => {
     });
   });
 
+  it('fires a shot at the price it was chosen at', () => {
+    // One shared point a turning point, two shooters. The first to fire gains a little from the
+    // point, the second a lot; while both are ready the point is scarce, so the first must leave
+    // it. Pricing the shot again once the first shooter no longer counts as ready would let it
+    // take the point after all.
+    const targets = unarmed(30, 1);
+    const small: ShootoutOperative = { ...trooper(1), name: 'small', guns: state => [state.boosted ? gun(2) : gun(3)] };
+    const large: ShootoutOperative = { ...trooper(1), name: 'large', guns: state => [state.boosted ? gun(3) : gun(6)] };
+    const kill = (g: ShootoutGun) => shotTable(g, targets, 0).kill[1];
+    // what the test rests on: the same sums the engine does, for an unarmed one-wound target
+    const value = (g: ShootoutGun) => 0.3 * 1.5 * kill(g);
+    expect(value(gun(2)) - value(gun(3))).toBeGreaterThan(0.02);
+    expect(value(gun(2)) - value(gun(3))).toBeLessThan(0.1);
+    expect(value(gun(3)) - value(gun(6))).toBeGreaterThan(0.1);
+
+    const result = runShootout({ ...team('a', small, large), points: () => 1 }, team('enemy', targets),
+      { ...quick, coverChance: 0, turningPoints: 1 });
+    // the first shooter plain, the second boosted: two shots with the same profile
+    expect(result.a.kills[0]).toBeCloseTo(2 * kill(gun(3)), 1);
+    expect(result.a.kills[0]).toBeGreaterThan(kill(gun(2)) + kill(gun(6)) + 0.1);
+  });
+
   it('lets an operative with a free point use the boosted profile every activation', () => {
     const enemy = team('enemy', unarmed(8, 12));
     const helm = runShootout(team('a', { ...stateful(4, 'boosted'), freePoints: 1 }), enemy, quick);
