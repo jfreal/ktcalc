@@ -77,13 +77,13 @@ export type WeaponProfile = {
   relentless: boolean;
   abilities: Ability[];
   // not scored, but they decide which weapons and effects are eligible
-  limited: boolean; // Limited X, grenades, bombs: not a weapon an operative fires every activation
+  limited: boolean; // Limited X or a bomb: not a weapon an operative fires every activation
   support: boolean; // off-board support fire listed on several operatives' cards, shared between them
   area: boolean; // Blast / Torrent: scored here against a single target only
   pointBlank: boolean; // Range under 6": only usable from where the operative could fight instead
   pistol: boolean;
   torrent: boolean;
-  grenade: boolean;
+  grenade: boolean; // a thrown grenade or a bomb; a grenade launcher is not one
   unknownRules: string[]; // rules with no engine equivalent; ignored
 };
 
@@ -135,6 +135,13 @@ export function applyWeaponRule(p: WeaponProfile, name: string, value: number | 
 
 const RULE_WITH_VALUE = /^(?:\d+"\s+)?(Lethal|Piercing Crits|Piercing|Devastating|Accurate|Blast|Torrent)\s+(\d+)[+"]?$/;
 
+// A thrown grenade or a bomb, as opposed to a grenade LAUNCHER, which is an ordinary gun. The source
+// data only flags melta bombs, so frag and krak grenades are recognised by name. This decides which
+// effects may modify the weapon; whether it is fired every activation comes from its Limited rule.
+function isGrenadeOrBomb(w: RawWeapon): boolean {
+  return !!w.is_grenade_or_bomb || (/grenade/i.test(w.name) && !/launcher/i.test(w.name));
+}
+
 export function parseWeapon(w: RawWeapon): WeaponProfile {
   const p: WeaponProfile = {
     name: w.name,
@@ -154,13 +161,13 @@ export function parseWeapon(w: RawWeapon): WeaponProfile {
     balanced: false,
     relentless: false,
     abilities: [],
-    limited: !!w.is_grenade_or_bomb || /grenade/i.test(w.name),
+    limited: !!w.is_grenade_or_bomb, // or a Limited rule, read below
     support: /\(PSA\)/.test(w.name),
     area: false,
     pointBlank: false,
     pistol: !!w.is_pistol,
     torrent: false,
-    grenade: !!w.is_grenade_or_bomb || /grenade/i.test(w.name),
+    grenade: isGrenadeOrBomb(w),
     unknownRules: [],
   };
 
