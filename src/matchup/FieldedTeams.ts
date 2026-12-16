@@ -29,7 +29,7 @@ export const fieldedTeams: Record<string, FieldedTeamList> = {
     ['combat-servitor', 2], ['auto-proxy-servitor', 1], ['technomedic-servitor', 1]] },
   'celestian-insidiants': { checked: false, models: [
     ['superior', 1], ['abjuror', 1], ['censor', 1], ['cremator', 1], ['denuncia', 1], ['mortisanctus', 1],
-    ['reliquarius', 1], ['warrior', 1]] },
+    ['reliquarius', 1], ['warrior', 2]] },
   'death-korps': { checked: false, models: [
     ['watchmaster', 1], ['bruiser', 1], ['confidant', 1], ['gunner', 2], ['medic', 1], ['sapper', 1],
     ['sniper', 1], ['spotter', 1], ['veteran', 1], ['vox-operator', 1], ['zealot', 1], ['trooper', 2]] },
@@ -144,7 +144,7 @@ export const fieldedTeams: Record<string, FieldedTeamList> = {
     ['prime', 1], ['felltalon', 1], ['tremorscythe', 1], ['venomspitter', 1], ['wrecker', 1]] },
   'vespid-stingwings': { checked: false, models: [
     ['strain-leader', 1], ['oversight-drone', 1], ['longsting', 1], ['shadestrain', 1], ['skyblast', 1],
-    ['swarmguard', 1], ['warrior', 4]] },
+    ['swarmguard', 1], ['warrior', 5]] },
   'void-dancer-troupe': { checked: false, models: [
     ['lead-player', 1], ['death-jester', 1], ['shadowseer', 1], ['player', 5]] },
   'wrecka-krew': { checked: false, models: [
