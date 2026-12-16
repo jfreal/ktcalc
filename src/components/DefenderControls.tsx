@@ -28,6 +28,7 @@ import {
   notedControlsFromParams,
 } from 'src/components/controlNotes';
 import CheckItem from 'src/components/CheckItem';
+import { LabelWithMarker } from 'src/components/AdvancedMarker';
 import { useCheckboxAndVariable } from 'src/hooks/useCheckboxAndVariable';
 import 'src/components/Controls.css';
 
@@ -71,9 +72,14 @@ export const defenderBasicCheckboxes: readonly AbilityCheckbox[] = [
   { note: N.JustAScratchNorms, ability: Ability.JustAScratchNorms },
 ];
 
+export const defenderAdvancedCheckboxes: readonly AbilityCheckbox[] = [
+  { note: N.AerialAgility, ability: Ability.AerialAgility },
+];
+
 export const defenderNotedControls: readonly NotedControl[] = [
   ...notedControlsFromParams(defenderParamSpecs),
   ...notedControlsFromCheckboxes(defenderBasicCheckboxes, false),
+  ...notedControlsFromCheckboxes(defenderAdvancedCheckboxes, true),
 ];
 
 const DefenderControls: React.FC<Props> = (props: Props) => {
@@ -134,6 +140,22 @@ const DefenderControls: React.FC<Props> = (props: Props) => {
   const paramsToShow = basicParams.concat(advancedParamsToShow);
   const fields = propsToFields(paramsToShow, props.idPrefix);
 
+  function abilityCheckbox(box: AbilityCheckbox, advanced: boolean) {
+    return (
+      <CheckItem
+        key={box.note.name}
+        id={`${props.idPrefix}-${box.ability}`}
+        title={box.note.description}
+        checked={def.has(box.ability)}
+        onChange={() => singleHandler(box.ability)(def.has(box.ability) ? 'X' : '✔')}
+      >
+        {advanced ? <LabelWithMarker text={box.label ?? box.note.name} /> : (box.label ?? box.note.name)}
+      </CheckItem>
+    );
+  }
+
+  const advancedBoxesToShow = defenderAdvancedCheckboxes.filter(box => wantShowAdvanced || def.has(box.ability));
+
   return (
     <div style={{ width: '152px', maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: '8px' }}>
       <div className='CtlBlock-header'>
@@ -145,17 +167,8 @@ const DefenderControls: React.FC<Props> = (props: Props) => {
         {fields}
       </div>
       <div className='CheckCol'>
-        {defenderBasicCheckboxes.map(box => (
-          <CheckItem
-            key={box.note.name}
-            id={`${props.idPrefix}-${box.ability}`}
-            title={box.note.description}
-            checked={def.has(box.ability)}
-            onChange={() => singleHandler(box.ability)(def.has(box.ability) ? 'X' : '✔')}
-          >
-            {box.label ?? box.note.name}
-          </CheckItem>
-        ))}
+        {defenderBasicCheckboxes.map(box => abilityCheckbox(box, false))}
+        {advancedBoxesToShow.map(box => abilityCheckbox(box, true))}
       </div>
     </div>
   );

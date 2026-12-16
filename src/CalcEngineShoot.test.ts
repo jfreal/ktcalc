@@ -5,6 +5,7 @@ import Ability from 'src/Ability';
 import ShootOptions from 'src/ShootOptions';
 import { calcDmgProbs } from 'src/CalcEngineShoot';
 import {
+  calcAerialAgilityOutcomes,
   calcDamage,
   calcPostFnpDamages,
   calcRelicsOutcomes,
@@ -1173,4 +1174,65 @@ describe(calcDamage.name + ', JustAScratchNorms drops one normal before saves', 
       expectMatchesBruteForce(withJas ? both : norms);
     });
   }
+});
+
+describe(calcAerialAgilityOutcomes.name, () => {
+  // attacker: normDmg 11, critDmg 13
+  const atk = new Model(0, 0, 11, 13);
+
+  function result(damage: number, numHits: number, crits: number, norms: number): DamageResult {
+    return { damage, numHits, survivingCritHits: crits, survivingNormHits: norms };
+  }
+
+  it('no surviving normal hits => unchanged (crits are Critical Dmg, not ignorable)', () => {
+    expect(calcAerialAgilityOutcomes(result(26, 2, 2, 0), atk)).toEqual([{ result: result(26, 2, 2, 0), prob: 1 }]);
+  });
+  it('1 normal hit => ignore it on a 5+ (1/3)', () => {
+    const outcomes = calcAerialAgilityOutcomes(result(24, 2, 1, 1), atk);
+    expect(outcomes[0].result).toEqual(result(13, 1, 1, 0));
+    expect(outcomes[0].prob).toBeCloseTo(1 / 3, requiredPrecision);
+    expect(outcomes[1].result).toEqual(result(24, 2, 1, 1));
+    expect(outcomes[1].prob).toBeCloseTo(2 / 3, requiredPrecision);
+  });
+  it('3 normal hits => still at most one ignored; chance is 1 - (2/3)^3', () => {
+    const outcomes = calcAerialAgilityOutcomes(result(33, 3, 0, 3), atk);
+    expect(outcomes[0].result.damage).toBe(22);
+    expect(outcomes[0].prob).toBeCloseTo(1 - Math.pow(2 / 3, 3), requiredPrecision);
+    expect(outcomes[1].result.damage).toBe(33);
+  });
+  it('zero normal damage => nothing to ignore', () => {
+    const noNormDmg = new Model(0, 0, 0, 13);
+    expect(calcAerialAgilityOutcomes(result(13, 1, 1, 1), noNormDmg)).toEqual([{ result: result(13, 1, 1, 1), prob: 1 }]);
+  });
+});
+
+describe('Aerial Agility in calcDmgProbs', () => {
+  function withAerial(def: Model): Model {
+    const d = def.withProp('diceStat', def.diceStat);
+    d.abilities = new Set(def.abilities);
+    d.abilities.add(Ability.AerialAgility);
+    return d;
+  }
+
+  it('one attack dice with Normal Dmg only => average damage drops to 2/3', () => {
+    const atk = new Model(1, 3, 4, 0);
+    const def = Model.basicDefender();
+    expect(avgDmg(atk, withAerial(def))).toBeCloseTo(avgDmg(atk, def) * 2 / 3, requiredPrecision);
+  });
+  it('Critical Dmg only => unchanged', () => {
+    const atk = new Model(4, 3, 0, 5);
+    const def = Model.basicDefender();
+    expect(avgDmg(atk, withAerial(def))).toBeCloseTo(avgDmg(atk, def), requiredPrecision);
+  });
+  it('each round is its own Shoot action, so the ignore applies every round', () => {
+    const atk = new Model(1, 3, 4, 0);
+    const def = Model.basicDefender();
+    def.wounds = 100;
+    expect(avgDmg(atk, withAerial(def), 3)).toBeCloseTo(avgDmg(atk, def, 3) * 2 / 3, requiredPrecision);
+  });
+  it('lowers damage for a typical weapon', () => {
+    const atk = new Model(4, 3, 3, 4);
+    const def = Model.basicDefender();
+    expect(avgDmg(atk, withAerial(def))).toBeLessThan(avgDmg(atk, def));
+  });
 });

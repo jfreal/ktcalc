@@ -114,6 +114,14 @@ export const Indomitus = new Note(
   `If you roll two or more fails, discard one of them to retain another as a normal success. Defense only. ` +
   `Angels of Death Strategy ploy.`,
 );
+export const AerialAgility = new Note(
+  `Aerial Agility`,
+  `Vespid Stingwing defence, shooting only. Whenever an attack dice would inflict Normal Dmg, roll one D6: on a 5+, ` +
+  `ignore that damage. At most one attack dice is ignored per Shoot action, and a failed roll doesn't use that up. ` +
+  `Crits (Critical Dmg) can't be ignored. In-game it only works when the shooter is counteracting or interrupting, ` +
+  `or moved or was set up during that activation: tick it when that is true. Over multiple Rounds, each Round is ` +
+  `its own Shoot action and gets its own ignore.`,
+);
 export const CurseOfRot = new Note(
   `Curse of Rot`,
   `Plague Marines firefight ploy, used when a PLAGUE MARINE is shooting or fighting. Tick it on the Plague Marine. ` +
