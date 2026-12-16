@@ -74,6 +74,8 @@ const ShootSection: React.FC<ShootSectionProps> = ({ isActive }) => {
     setShootOptions2(clone(shootOptions1));
   };
 
+  const [notesOpen, setNotesOpen] = React.useState(false);
+
   const situationTitleStyle: React.CSSProperties = { padding: '0 8px 0 12px' };
   const situationBodyStyle: React.CSSProperties = { padding: '10px 12px 12px' };
   const situationStyle: React.CSSProperties = { flex: '1 1 520px', minWidth: 0 };
@@ -124,8 +126,28 @@ const ShootSection: React.FC<ShootSectionProps> = ({ isActive }) => {
         saveToDmgToProbCombined={saveToDmgToProbCombined}
         comboWounds={defender1.wounds}
       />
-      <Panel title="Notes" fullWidth bodyStyle={{ padding: '10px 12px 12px', fontSize: '13px', lineHeight: 1.45 }}>
-        <NotesList notes={notes} advancedNotes={advancedNotes} />
+      {/* Collapsed by default: the notes are reference text, not something needed on every visit. */}
+      <Panel
+        title="Notes"
+        right={
+          <button
+            type="button"
+            className="SmallBtn"
+            aria-expanded={notesOpen}
+            aria-controls="shoot-notes"
+            onClick={() => setNotesOpen(open => !open)}
+          >
+            {notesOpen ? 'Hide notes' : 'Show notes'}
+          </button>
+        }
+        fullWidth
+        bodyStyle={notesOpen ? { padding: '10px 12px 12px', fontSize: '13px', lineHeight: 1.45 } : { padding: 0 }}
+      >
+        {notesOpen && (
+          <div id="shoot-notes">
+            <NotesList notes={notes} advancedNotes={advancedNotes} />
+          </div>
+        )}
       </Panel>
     </div>
   );

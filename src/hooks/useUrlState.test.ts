@@ -1,3 +1,4 @@
+import Ability from 'src/Ability';
 import { getStateFromUrl } from './useUrlState';
 
 afterEach(() => {
@@ -31,5 +32,15 @@ describe.each(['a1', 'a2'])('shared shooting profile %s', (key) => {
     const state = getStateFromUrl();
     const attacker = (key === 'a1' ? state.s1 : state.s2)!.attacker;
     expect([attacker.normDmg, attacker.critDmg]).toEqual([3, 4]);
+  });
+});
+
+describe('shared defender abilities', () => {
+  it('reads Aerial Agility from the defender abilities field', () => {
+    const params = new URLSearchParams({ view: 'shoot', d1: '4:12:0:0:0:0:0:0:X:aerobs:0' });
+    window.history.replaceState({}, '', `/?${params}`);
+    const def = getStateFromUrl().s1!.defender;
+    expect(def.has(Ability.AerialAgility)).toBe(true);
+    expect(def.has(Ability.ObscuredTarget)).toBe(true);
   });
 });

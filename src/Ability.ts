@@ -25,7 +25,8 @@ export enum Ability {
     PuritySeal = "PuritySeal", // 2024; if you roll two or more fails, discard one of them to retain another as a normal success; attack only.
     MysticScryBuff = "MysticScryBuff", // attack only; retain one fail as a norm OR one norm as a crit, attacker's choice (best per damage). In-game: the "Mystic Scry" ability.
     CurseOfRot = "CurseOfRot", // Plague Marines firefight ploy; set on the PLAGUE MARINE (Shoot attacker or Fight fighter, never a Shoot defender): each 3 the ENEMY rolls on its attack or defence dice is a fail it can't re-roll, and inflicts 1 damage on that enemy
-    Indomitus = "Indomitus", // 2024; if you roll two or more fails, discard one of them to retain another as a normal success; defense only (Angels of Death).
+    Indomitus = "Indomitus",
+    AerialAgility = "AerialAgility", // Vespid Stingwings; shoot defense only; each attack dice that would inflict Normal Dmg rolls a D6, 5+ ignores that damage; at most one per Shoot action // 2024; if you roll two or more fails, discard one of them to retain another as a normal success; defense only (Angels of Death).
 
     // fight stuff relevant to 2024
     Brutal = "Brutal", // opponent can only parry with crit

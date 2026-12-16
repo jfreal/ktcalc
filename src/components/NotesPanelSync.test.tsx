@@ -143,7 +143,14 @@ describe('notes panels follow the controls', () => {
     fight.unmount();
 
     const shootView = render(<MemoryRouter><ShootSection isActive={false} /></MemoryRouter>);
-    const shootNotes = notesPanelBody();
+    // Shoot notes start collapsed; open them to compare against the controls.
+    const showNotes = screen.getByRole('button', { name: 'Show notes' });
+    expect(showNotes.getAttribute('aria-expanded')).toBe('false');
+    expect(document.getElementById('shoot-notes')).toBeNull();
+    fireEvent.click(showNotes);
+    expect(screen.getByRole('button', { name: 'Hide notes' }).getAttribute('aria-expanded')).toBe('true');
+    const shootNotes = document.getElementById('shoot-notes');
+    if (!shootNotes) throw new Error('Shoot notes not shown');
     const shoot = notesFromControls([...attackerNotedControls, ...defenderNotedControls]);
     expect(boldNoteNames(shootNotes)).toEqual([
       N.AvgDamageUnbounded.name,

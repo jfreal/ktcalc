@@ -289,6 +289,41 @@ function calcDamageAfterJas(
   }
 }
 
+// Aerial Agility: on a 5+ on one D6, ignore one attack dice's Normal Dmg.
+export const aerialAgilityIgnoreProb = 2 / 6;
+
+// One post-Aerial-Agility possibility for a scenario: the (maybe reduced) result and its
+// conditional probability within the scenario.
+export interface AerialAgilityOutcome {
+  result: DamageResult;
+  prob: number;
+}
+
+// Aerial Agility: whenever an attack dice would inflict Normal Dmg, the defender rolls a D6 and
+// on a 5+ ignores that damage, at most one attack dice per Shoot action. A failed roll doesn't use
+// up the cap, so the defender keeps rolling for each surviving normal hit until one lands. Only
+// normal hits qualify (crits inflict Critical Dmg), so the result is: with probability
+// 1 - (2/3)^norms, one normal hit's damage (and its Feel No Pain roll) is removed.
+export function calcAerialAgilityOutcomes(
+  result: DamageResult,
+  attacker: Model,
+): AerialAgilityOutcome[] {
+  if (result.survivingNormHits <= 0 || attacker.normDmg <= 0) {
+    return [{ result, prob: 1 }];
+  }
+  const missAllProb = Math.pow(1 - aerialAgilityIgnoreProb, result.survivingNormHits);
+  const ignored: DamageResult = {
+    damage: Math.max(0, result.damage - attacker.normDmg),
+    numHits: Math.max(0, result.numHits - 1),
+    survivingCritHits: result.survivingCritHits,
+    survivingNormHits: result.survivingNormHits - 1,
+  };
+  return [
+    { result: ignored, prob: 1 - missAllProb },
+    { result, prob: missAllProb },
+  ];
+}
+
 // SaintlyRelics: whenever an attack dice would inflict damage, the defender may roll to ignore
 // that dice's damage entirely (1 D6 normal, 2 D6 inspiring; ignore on any 6), at most one dice
 // per action. Optimal play targets the highest-damage surviving hit (crits before norms) and,

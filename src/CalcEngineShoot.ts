@@ -1,10 +1,12 @@
 import Model from "src/Model";
+import Ability from "src/Ability";
 import * as Util from 'src/Util';
 import * as Common from 'src/CalcEngineCommon';
 import ShootOptions from "src/ShootOptions";
 import { maxRelicIgnoresPerBattle } from 'src/SaintlyRelics';
 import {
   DamageResult,
+  calcAerialAgilityOutcomes,
   calcDefenderFinalDiceStuff,
   calcPostFnpDamages,
   calcRelicsOutcomes,
@@ -26,6 +28,7 @@ export function calcDmgProbs(
     attacker, defender, hitScorerForDefender(attacker, defender, defenderStuff));
   const usesFnp = defender.usesFnp();
   const usesRelics = defender.usesSaintlyRelics();
+  const usesAerialAgility = defender.has(Ability.AerialAgility);
   const numRounds = shootOptions.numRounds;
 
   // visit every attacker-outcome x defender-save-outcome scenario exactly once
@@ -35,7 +38,16 @@ export function calcDmgProbs(
     for (const atk of attackerFinalDiceProbs) {
       for (const def of defenceDiceFor(defenderStuff, atk.crits)) {
         const result = calcScenarioDamage(attacker, defender, atk.crits, atk.norms, def);
-        visit(result, atk.prob * def.prob);
+        const prob = atk.prob * def.prob;
+        if (usesAerialAgility) {
+          // Aerial Agility resolves per Shoot action, so it splits the scenario before Saintly
+          // Relics, Feel No Pain and the multi-round convolution see it.
+          for (const outcome of calcAerialAgilityOutcomes(result, attacker)) {
+            visit(outcome.result, prob * outcome.prob);
+          }
+        } else {
+          visit(result, prob);
+        }
       }
     }
   }
