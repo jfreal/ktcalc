@@ -672,8 +672,8 @@ const MatchupPage: React.FC = () => {
             </li>
             <li>
               <strong>Weapon choice.</strong> An operative uses whichever of its weapons scores best against that
-              target. Left out of its options: Limited weapons and grenades, off-board support fire, and guns that
-              reach less than 6&quot;.
+              target. Left out of its options: Limited weapons (thrown grenades and bombs), off-board support fire,
+              and guns that reach less than 6&quot;. A grenade launcher is an ordinary gun and stays in.
             </li>
             <li>
               <strong>Shooting.</strong> One shot from a full-wounds target, resolved exactly by the{' '}
