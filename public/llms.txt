@@ -10,6 +10,7 @@
 
 ## Analysis
 - [Team matchups](https://ktcalc.com/matchups/): every Kill Team 2024 team scored against every other through the shoot and fight engines, with the matchup-specific edge separated from general team strength.
+- [Vespid Stingwings vs Celestian Insidiants shootout](https://ktcalc.com/matchups/vespid-stingwings-vs-celestian-insidiants/): the two teams trading shots for four turning points, simulated at five levels of buffs from bare guns to every ability at once.
 
 ## Reference
 - [How it works](https://ktcalc.com/help/): guide to using the calculators and reading results.

@@ -334,6 +334,12 @@ const MatchupPage: React.FC = () => {
         left: how much better or worse a team does against one particular opponent than its general strength
         predicts.
       </p>
+      <p className="Matchup-lede">
+        One pairing in depth:{' '}
+        <Link to="/matchups/vespid-stingwings-vs-celestian-insidiants">
+          Vespid Stingwings against Celestian Insidiants, shot by shot
+        </Link>.
+      </p>
 
       {state.status === 'loading' && <p>Loading&hellip;</p>}
       {state.status === 'error' && (

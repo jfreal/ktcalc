@@ -1,0 +1,30 @@
+/* Shootout page (see ShootoutPage.tsx). It sits on the matchup page's styles (.Matchup); only what
+   that stylesheet lacks is here, scoped to .Shootout. */
+
+.Shootout-crumb { font-size: 13px; margin: 0 0 6px; }
+.Shootout-crumb a { color: var(--matchup-link); }
+.Shootout h3 { font-size: 14px; font-weight: 700; margin: 20px 0 6px; }
+.Shootout .Matchup-pair h3 { margin-top: 8px; }
+.Shootout ul.Matchup-notes { padding-left: 20px; margin: 0 0 8px; }
+.Shootout .Matchup-tableWrap { max-width: 900px; }
+
+/* The level table: the description sits under the level's name and wraps, the numbers do not. */
+.Shootout .Shootout-levels td.Shootout-level { white-space: normal; text-align: left; }
+.Shootout-adds { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--matchup-body); }
+.Shootout .Shootout-levels td { vertical-align: middle; padding-top: 6px; padding-bottom: 6px; }
+.Shootout .Shootout-text { text-align: left; white-space: normal; }
+.Shootout-barCell { width: 200px; min-width: 120px; }
+
+.Shootout-bar { display: flex; height: 12px; width: 100%; border: 1px solid var(--matchup-border); background: #fff; }
+.Shootout-bar > span { display: block; height: 100%; }
+.Shootout-barVespid { background: #2e7d32; }
+.Shootout-barTied { background: var(--matchup-subtle); }
+.Shootout-barInsidiant { background: #c62828; }
+.Shootout-swatch { display: inline-block; width: 12px; height: 12px; margin-left: 8px; }
+.Shootout-swatch:first-child { margin-left: 0; }
+
+@media (max-width: 640px) {
+  .Shootout-barCell { display: none; }
+  .Shootout .Shootout-levels th:nth-child(3) { display: none; }
+  .Shootout .Shootout-levels th { white-space: normal; }
+}

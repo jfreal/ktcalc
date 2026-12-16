@@ -1,0 +1,237 @@
+import Model from 'src/Model';
+import Ability from 'src/Ability';
+import { SaintlyRelicsInspiring, SaintlyRelicsNormal } from 'src/SaintlyRelics';
+import { ShootoutTeam, ShotState, plainShot } from 'src/matchup/Shootout';
+import {
+  insidiantLists,
+  insidiantTeam,
+  shootoutLevels,
+  vespidLists,
+  vespidTeam,
+} from 'src/matchup/VespidVsInsidiants';
+
+const op = (team: ShootoutTeam, name: string) => team.operatives.find(o => o.name === name)!;
+const guns = (team: ShootoutTeam, name: string, state: Partial<ShotState> = {}) =>
+  op(team, name).guns({ ...plainShot, ...state });
+const gun = (team: ShootoutTeam, name: string, state: Partial<ShotState> = {}, weapon?: string) => {
+  const all = guns(team, name, state);
+  return (weapon ? all.find(g => g.name === weapon)! : all[0]);
+};
+const models = (team: ShootoutTeam) => team.operatives.reduce((sum, o) => sum + o.count, 0);
+const shooters = (team: ShootoutTeam) =>
+  team.operatives.reduce((sum, o) => sum + (o.guns(plainShot).length > 0 ? o.count : 0), 0);
+const defenderOf = (team: ShootoutTeam, name: string, inCover = false) => {
+  const o = op(team, name);
+  const defender = Model.basicDefender(o.save, o.wounds);
+  defender.autoNorms = inCover ? 1 : 0;
+  o.defence?.(defender, inCover);
+  return defender;
+};
+
+describe('team selection', () => {
+  it('fields a Strain Leader, a drone and nine more Vespids, ten of them shooters', () => {
+    for (const list of Object.keys(vespidLists) as (keyof typeof vespidLists)[]) {
+      const team = vespidTeam('guns', list);
+      expect(models(team)).toBe(11);
+      expect(shooters(team)).toBe(10);
+      expect(op(team, 'strain-leader').count).toBe(1);
+      expect(op(team, 'oversight-drone').count).toBe(1);
+    }
+    // no specialist more than once
+    for (const o of vespidTeam('guns', 'mixed').operatives) {
+      if (o.name !== 'warrior') expect(o.count).toBe(1);
+    }
+  });
+
+  it('fields a Superior and eight more Insidiants, with at most two Cremators', () => {
+    for (const list of Object.keys(insidiantLists) as (keyof typeof insidiantLists)[]) {
+      const team = insidiantTeam('guns', list);
+      expect(models(team)).toBe(9);
+      expect(shooters(team)).toBe(9);
+      expect(op(team, 'superior').count).toBe(1);
+      expect(op(team, 'cremator')?.count ?? 0).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('gives the Skyblast its grenade launcher', () => {
+    expect(gun(vespidTeam('guns'), 'skyblast').name).toBe('Neutron grenade launcher');
+  });
+});
+
+describe('Vespid Stingwings', () => {
+  it('shoot the printed weapon at the guns level', () => {
+    const blaster = gun(vespidTeam('guns'), 'warrior', { supported: true, boosted: true }).attacker;
+    expect([blaster.numDice, blaster.diceStat, blaster.normDmg, blaster.critDmg, blaster.mwx]).toEqual([4, 4, 3, 3, 2]);
+    expect([blaster.apx, blaster.lethal, blaster.autoNorms, blaster.reroll]).toEqual([0, 0, 0, Ability.None]);
+    expect(gun(vespidTeam('guns'), 'longsting').fragment).toBe(true);
+  });
+
+  it('get Neutron Charge on neutron weapons only', () => {
+    const team = vespidTeam('rules');
+    expect(gun(team, 'warrior').attacker.apx).toBe(1);
+    expect(gun(team, 'skyblast').attacker.apx).toBe(1);
+    expect(gun(team, 'swarmguard').attacker.apx).toBe(0); // a flamer
+  });
+
+  it('give a Warrior Accurate 1 or the Communion reroll, never both', () => {
+    const team = vespidTeam('rules');
+    const instincts = gun(team, 'warrior').attacker, communion = gun(team, 'warrior', { boosted: true }).attacker;
+    expect([instincts.autoNorms, instincts.reroll]).toEqual([1, Ability.None]);
+    expect([communion.autoNorms, communion.reroll]).toEqual([0, Ability.Balanced]);
+    // nobody else has Warrior Instincts
+    expect(gun(team, 'strain-leader').attacker.autoNorms).toBe(0);
+  });
+
+  it('pay Communion points to choose targets, with one free for the Strain Leader', () => {
+    const team = vespidTeam('rules');
+    expect(team.closestOnly).toBe(true);
+    expect(op(team, 'strain-leader').freePoints).toBe(1);
+    expect(op(team, 'warrior').freePoints).toBe(0);
+    // D3, and one more while the drone is alive
+    expect(team.points!(() => 0, () => true)).toBe(2);
+    expect(team.points!(() => 0.99, () => true)).toBe(4);
+    expect(team.points!(() => 0.99, () => false)).toBe(3);
+    expect(vespidTeam('guns').closestOnly).toBeUndefined();
+    expect(vespidTeam('guns').points).toBeUndefined();
+  });
+
+  it('get Lethal 5+ and Saturate from a living drone, from the drone level up', () => {
+    const before = gun(vespidTeam('rules'), 'warrior', { supported: true });
+    expect([before.attacker.lethal, before.saturate]).toEqual([0, false]);
+    const withDrone = gun(vespidTeam('drone'), 'warrior', { supported: true });
+    expect([withDrone.attacker.lethal, withDrone.saturate]).toEqual([5, true]);
+    const droneDead = gun(vespidTeam('drone'), 'warrior');
+    expect([droneDead.attacker.lethal, droneDead.saturate]).toEqual([0, false]);
+    expect(op(vespidTeam('drone'), 'warrior').support).toBe('oversight-drone');
+  });
+
+  it('add Airborne Predators at the ploys level', () => {
+    const team = vespidTeam('ploys');
+    expect(gun(team, 'warrior', { supported: true }).attacker.reroll).toBe(Ability.Balanced);
+    expect(gun(team, 'warrior', { supported: true, boosted: true }).attacker.reroll).toBe(Ability.DoubleBalanced);
+  });
+
+  // ktcalc.com/?view=shoot&a1=4:4:3:3:2:1:0:DoubleBalanced:5:... : the profile this page started from
+  it('match the neutron blaster of the share link that started this', () => {
+    const blaster = gun(vespidTeam('ploys'), 'warrior', { supported: true, boosted: true }).attacker;
+    expect([blaster.numDice, blaster.diceStat, blaster.normDmg, blaster.critDmg]).toEqual([4, 4, 3, 3]);
+    expect([blaster.mwx, blaster.apx, blaster.px, blaster.reroll, blaster.lethal]).toEqual([2, 1, 0, Ability.DoubleBalanced, 5]);
+    expect(blaster.autoNorms).toBe(0);
+  });
+
+  it('protect the Shadestrain and the drone from Piercing, and turn the Shadestrain\'s cover saves into crits', () => {
+    const team = vespidTeam('rules');
+    expect(op(team, 'shadestrain').ignoresPiercing).toBe(true);
+    expect(op(team, 'oversight-drone').ignoresPiercing).toBe(true);
+    expect(op(team, 'warrior').ignoresPiercing).toBe(false);
+    const inCover = defenderOf(team, 'shadestrain', true);
+    expect([inCover.autoNorms, inCover.autoCrits]).toEqual([0, 1]);
+    const open = defenderOf(team, 'shadestrain', false);
+    expect([open.autoNorms, open.autoCrits]).toEqual([0, 0]);
+    expect(op(vespidTeam('guns'), 'shadestrain').ignoresPiercing).toBe(false);
+  });
+
+  it('use Aerial Agility from the ploys level, unless it is switched off', () => {
+    expect(defenderOf(vespidTeam('drone'), 'warrior').has(Ability.AerialAgility)).toBe(false);
+    expect(defenderOf(vespidTeam('ploys'), 'warrior').has(Ability.AerialAgility)).toBe(true);
+    expect(defenderOf(vespidTeam('ploys', 'mixed', false), 'warrior').has(Ability.AerialAgility)).toBe(false);
+  });
+
+  it('have no limit on Communion at the top level', () => {
+    const team = vespidTeam('max');
+    expect(team.points).toBeUndefined();
+    expect(team.closestOnly).toBeUndefined();
+    // a Warrior still picks between the reroll and Warrior Instincts
+    const rerolls = guns(team, 'warrior', { supported: true }).map(g => g.attacker.reroll).sort();
+    expect(rerolls).toEqual([Ability.Balanced, Ability.DoubleBalanced].sort());
+    expect(gun(team, 'strain-leader', { supported: true }).attacker.reroll).toBe(Ability.DoubleBalanced);
+  });
+});
+
+describe('Celestian Insidiants', () => {
+  it('carry both of a Warrior\'s guns and both of the Superior\'s relic guns', () => {
+    const team = insidiantTeam('guns');
+    expect(guns(team, 'warrior').map(g => g.name)).toEqual(['Bolt pistol', 'Condemnor stakethrower']);
+    expect(guns(team, 'superior').map(g => g.name)).toEqual(['Relic bolt pistol', 'Relic condemnor stakethrower']);
+  });
+
+  it('shoot the printed weapon at the guns level, inspired or not', () => {
+    const pistol = gun(insidiantTeam('guns'), 'warrior', { inspired: true, marked: true, wounded: true }).attacker;
+    expect([pistol.numDice, pistol.diceStat, pistol.normDmg, pistol.critDmg]).toEqual([4, 3, 3, 4]);
+    expect(pistol.has(Ability.Severe)).toBe(false);
+    expect(pistol.reroll).toBe(Ability.None);
+  });
+
+  it('get Severe when INSPIRING, and a Warrior +1 Critical Dmg', () => {
+    const team = insidiantTeam('rules', 'cremators');
+    const plain = gun(team, 'warrior').attacker, inspired = gun(team, 'warrior', { inspired: true }).attacker;
+    expect([plain.critDmg, plain.has(Ability.Severe)]).toEqual([4, false]);
+    expect([inspired.critDmg, inspired.has(Ability.Severe)]).toEqual([5, true]);
+    const cremator = gun(team, 'cremator', { inspired: true }).attacker;
+    expect([cremator.critDmg, cremator.has(Ability.Severe)]).toEqual([3, true]);
+  });
+
+  it('let an INSPIRING Superior use Fervent Hate on itself for free', () => {
+    const team = insidiantTeam('rules');
+    expect(gun(team, 'superior').attacker.reroll).toBe(Ability.None);
+    expect(gun(team, 'superior', { inspired: true }).attacker.reroll).toBe(Ability.RerollMostCommonFail);
+    expect(gun(team, 'warrior', { inspired: true }).attacker.reroll).toBe(Ability.None);
+  });
+
+  it('become INSPIRING by killing, through the Superior and through a Cremator', () => {
+    const team = insidiantTeam('rules', 'cremators');
+    expect(team.inspiration).toEqual({ onKillOfWounds: 6, mentor: 'superior', everyone: false });
+    expect(gun(team, 'cremator').kindles).toBe(true);
+    expect(insidiantTeam('guns', 'cremators').inspiration).toBeUndefined();
+    expect(gun(insidiantTeam('guns', 'cremators'), 'cremator').kindles).toBeUndefined();
+  });
+
+  it('cap Saintly Relics at one dice a turning point and two a battle', () => {
+    expect(insidiantTeam('rules').relics).toEqual({
+      mode: SaintlyRelicsNormal, inspiredMode: SaintlyRelicsInspiring, perTurningPoint: 1, perBattle: 2,
+    });
+    expect(insidiantTeam('guns').relics).toBeUndefined();
+  });
+
+  it('use only the strategy ploys they are given at the ploys level', () => {
+    const suspect = insidiantTeam('ploys', 'warriors', ['suspect', 'wrathful']);
+    expect(suspect.marks).toBe(2);
+    expect(gun(suspect, 'warrior', { marked: true }).attacker.has(Ability.Punishing)).toBe(true);
+    expect(gun(suspect, 'warrior').attacker.has(Ability.Punishing)).toBe(false);
+    expect(gun(suspect, 'warrior', { wounded: true }).attacker.reroll).toBe(Ability.None);
+    expect(defenderOf(suspect, 'warrior').reroll).toBe(Ability.Balanced);
+
+    const suffering = insidiantTeam('ploys', 'warriors', ['suffering', 'wrathful']);
+    expect(suffering.marks).toBeUndefined();
+    expect(gun(suffering, 'warrior', { wounded: true }).attacker.reroll).toBe(Ability.Balanced);
+    expect(gun(suffering, 'warrior').attacker.reroll).toBe(Ability.None);
+
+    const below = insidiantTeam('drone', 'warriors', ['suspect', 'suffering', 'wrathful']);
+    expect(below.marks).toBeUndefined();
+    expect(defenderOf(below, 'warrior').reroll).toBe(Ability.None);
+  });
+
+  // ...&a2=4:3:3:5:0:0:0:Balanced:0:0:0:0:0:sev : an INSPIRING Warrior under Suffering & Sacrifice
+  it('match the bolt pistol of the share link that started this', () => {
+    const team = insidiantTeam('ploys', 'warriors', ['suffering', 'wrathful']);
+    const pistol = gun(team, 'warrior', { inspired: true, wounded: true }, 'Bolt pistol').attacker;
+    expect([pistol.numDice, pistol.diceStat, pistol.normDmg, pistol.critDmg]).toEqual([4, 3, 3, 5]);
+    expect([pistol.mwx, pistol.apx, pistol.px, pistol.reroll, pistol.lethal]).toEqual([0, 0, 0, Ability.Balanced, 0]);
+    expect(Array.from(pistol.abilities)).toEqual([Ability.Severe]);
+  });
+
+  it('switch everything on at the top level', () => {
+    const team = insidiantTeam('max');
+    expect(team.inspiration!.everyone).toBe(true);
+    expect(team.marks).toBe(2);
+    expect(defenderOf(team, 'warrior').reroll).toBe(Ability.Balanced);
+    const pistol = gun(team, 'warrior', { inspired: true, marked: true, wounded: true }).attacker;
+    expect(pistol.reroll).toBe(Ability.RerollMostCommonFailPlusBalanced); // Fervent Hate and Suffering & Sacrifice
+    expect(pistol.has(Ability.Punishing)).toBe(true);
+    expect(pistol.has(Ability.Severe)).toBe(true);
+  });
+});
+
+it('has five levels, each a superset of the one before', () => {
+  expect(shootoutLevels).toEqual(['guns', 'rules', 'drone', 'ploys', 'max']);
+});
