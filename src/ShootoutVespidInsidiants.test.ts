@@ -115,6 +115,11 @@ maybeDescribe('Vespid Stingwings against Celestian Insidiants shootout', () => {
       const rules = level !== 'guns', limited = rules && level !== 'max';
       const drone = level === 'drone' || level === 'ploys' || level === 'max';
       const withDrone = { supported: drone }, droneLabel = drone ? 'drone alive' : '';
+      // at the top level every Insidiant is INSPIRING and all three ploys are on; at the ploys level
+      // only the chosen pair is, so a row may only name a ploy that is in use
+      const everyone = level === 'max';
+      const inUse: InsidiantPloy[] = everyone ? insidiantPloys : level === 'ploys' ? first.ploys : [];
+      const suffering = inUse.includes('suffering'), suspect = inUse.includes('suspect');
       const shots: Shot[] = [
         shot(v, 'warrior', withDrone, droneLabel, i, 'warrior'),
         ...(limited
@@ -125,14 +130,15 @@ maybeDescribe('Vespid Stingwings against Celestian Insidiants shootout', () => {
         shot(v, 'shadestrain', withDrone, droneLabel, i, 'warrior'),
         shot(v, 'skyblast', withDrone, droneLabel, i, 'warrior'),
         shot(v, 'swarmguard', withDrone, droneLabel, i, 'warrior'),
-        shot(i, 'warrior', {}, level === 'max' ? 'inspiring' : '', v, 'warrior'),
+        shot(i, 'warrior', { inspired: everyone }, everyone ? 'inspiring' : '', v, 'warrior'),
         ...(limited ? [shot(i, 'warrior', { inspired: true }, 'inspiring', v, 'warrior')] : []),
-        ...(level === 'ploys' || level === 'max'
-          ? [shot(i, 'warrior', { inspired: true, marked: true, wounded: true },
-            'inspiring, wounded, target has a Suspicion token', v, 'warrior')]
+        ...(suffering || suspect
+          ? [shot(i, 'warrior', { inspired: true, marked: suspect, wounded: suffering },
+            ['inspiring', suffering ? 'wounded' : '', suspect ? 'target has a Suspicion token' : '']
+              .filter(Boolean).join(', '), v, 'warrior')]
           : []),
         shot(i, 'superior', { inspired: rules }, rules ? 'inspiring' : '', v, 'warrior'),
-        shot(i, 'cremator', {}, '', v, 'warrior'),
+        shot(i, 'cremator', { inspired: everyone }, everyone ? 'inspiring' : '', v, 'warrior'),
       ];
       return { id: level, runs, standStill, random, shots };
     });
