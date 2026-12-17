@@ -135,22 +135,28 @@ describe(calcDamage.name + ', smallCrit (crit < norm)', () => {
 });
 
 describe(calcDamage.name + ', numHits with MWx', () => {
-  // cancelled crit still counts as a hit when MWx contributed damage
+  // Devastating on a blocked crit is not a Feel No Pain roll.
+  // A surviving crit or normal with its own damage still is.
   const dn = 1;
   const dc = 4;
   const dmw = 2;
   const atker = new Model(0, 0, dn, dc, dmw);
   const def = new Model();
 
-  it('1 crit cancelled by 1 crit save, mwx leaks => numHits=1', () => {
+  it('1 crit cancelled by 1 crit save, mwx leaks => numHits=0', () => {
     const r = calcDamage(atker, def, 1, 0, 1, 0);
     expect(r.damage).toBe(dmw);
-    expect(r.numHits).toBe(1);
+    expect(r.numHits).toBe(0);
   });
-  it('2 crits, 1 cancelled, 1 norm survives => numHits=3 (mwx for both crits)', () => {
+  it('2 crits, 1 cancelled, 1 norm survives => numHits=2', () => {
     const r = calcDamage(atker, def, 2, 1, 1, 0);
     expect(r.damage).toBe(2 * dmw + dc + dn);
-    expect(r.numHits).toBe(3);
+    expect(r.numHits).toBe(2);
+  });
+  it('unsaved crit with crit damage still counts, even with mwx', () => {
+    const r = calcDamage(atker, def, 1, 0, 0, 0);
+    expect(r.damage).toBe(dmw + dc);
+    expect(r.numHits).toBe(1);
   });
   it('1 crit cancelled, mwx=0 => numHits=0 (no dmg, no FNP)', () => {
     const noMwxAtker = new Model(0, 0, dn, dc, 0);
@@ -713,6 +719,31 @@ describe(calcDmgProbs.name + ', rending & starfire', () => {
 });
 
 describe(calcDmgProbs.name + ', defender fnp', () => {
+  it('does not roll Feel No Pain against Devastating a save already blocked', () => {
+    // 1 attack die, hit 2+, Lethal 2+ (1 misses, 2–6 crit), crit dmg 4, Devastating 3.
+    // 1 defence die, save 2+, Hardy 2+ (1 fails, 2–6 crit save). Feel No Pain 6+.
+    const attacker = new Model(1, 2, 3, 4, 3).setProp('lethal', 2);
+    const defender = new Model(1, 2).setProp('hardyx', 2).setProp('fnp', 6);
+    const probabilities = calcDmgProbs(attacker, defender);
+
+    const pMiss = 1 / 6;
+    const pCrit = 5 / 6;
+    const pBlock = 5 / 6;
+    const pLand = 1 / 6;
+    const pFnp = 1 / 6;
+    const pNoFnp = 5 / 6;
+
+    expect(probabilities.get(0)).toBeCloseTo(pMiss, requiredPrecision);
+    expect(probabilities.get(2) ?? 0).toBe(0);
+    expect(probabilities.get(3)).toBeCloseTo(pCrit * pBlock, requiredPrecision);
+    expect(probabilities.get(6)).toBeCloseTo(pCrit * pLand * pFnp, requiredPrecision);
+    expect(probabilities.get(7)).toBeCloseTo(pCrit * pLand * pNoFnp, requiredPrecision);
+    expect(Util.weightedAverage(probabilities)).toBeCloseTo(
+      3 * pCrit * pBlock + 6 * pCrit * pLand * pFnp + 7 * pCrit * pLand * pNoFnp,
+      requiredPrecision,
+    );
+  });
+
   it('fnp rolls once per hit, not per damage point', () => {
     // 1 attack die, BS 3+ => crit on 6 (1/6), norm on 3-5 (1/2), fail on 1-2 (1/3)
     // normDmg=1, critDmg=2, no defender saves
@@ -846,21 +877,22 @@ describe(calcDmgProbs.name + ', defender saintly relics', () => {
     expect(dmgs.get(1)).toBeCloseTo(1 / 2 * pKeep, requiredPrecision); // norm kept
     expect(dmgs.size).toBe(3); // includes dmg 0
   });
-  it('relics keeps the FNP roll for a crit\'s un-ignorable MWx residual', () => {
-    // always-crit attacker: critDmg 1 + mwx 2 => each crit deals 3 (2 mortal, 1 crit dmg)
-    // ignoring the crit removes only the 1 crit dmg; the 2 mortal remains and must still be FNP-eligible
+  it('relics drops the Feel No Pain roll when only Devastating remains', () => {
+    // always-crit attacker: critDmg 1 + mwx 2 => each crit deals 3 (2 devastating, 1 crit dmg)
+    // ignoring the crit removes the 1 attack damage. The 2 Devastating remains and gets no FNP roll.
+    // Keeping the crit still rolls Feel No Pain against the landed die.
     const ps = 1 / 2; // FNP 4+ success
     const pIgnore = 1 / 6; // normal relic
     const atk = new Model(1, 3, 1, 1, 2).withAlwaysCrit();
     const def = new Model(0).setProp('fnp', 4).setProp('saintlyRelics', SaintlyRelicsNormal);
 
     const dmgs = calcDmgProbs(atk, def);
-    // ignore (1/6): dmg 3-1=2, residual MWx still FNP'd => pass->1, fail->2
+    // ignore (1/6): dmg 2, no FNP
     // keep   (5/6): dmg 3 => pass->2, fail->3
-    expect(dmgs.get(1)).toBeCloseTo(pIgnore * ps, requiredPrecision); // 1/12 — zero if the FNP roll were wrongly dropped
-    expect(dmgs.get(2)).toBeCloseTo(pIgnore * (1 - ps) + (1 - pIgnore) * ps, requiredPrecision); // 1/2
+    expect(dmgs.get(1) ?? 0).toBe(0);
+    expect(dmgs.get(2)).toBeCloseTo(pIgnore + (1 - pIgnore) * ps, requiredPrecision); // 7/12
     expect(dmgs.get(3)).toBeCloseTo((1 - pIgnore) * (1 - ps), requiredPrecision); // 5/12
-    expect(dmgs.size).toBe(3);
+    expect(dmgs.size).toBe(2);
   });
   it('enforces the two-dice-per-battle cap across rounds', () => {
     // always-crit attacker, critDmg 2, no MWx; defender 0 dice, normal relics, 3 rounds.

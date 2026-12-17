@@ -28,11 +28,11 @@ describe.each([[0, 4], [4, 0]])('FNP with damage %i/%i', (normal, critical) => {
   });
 });
 
-it.each([0, 1])('retains one FNP roll for Devastating with 0/0 damage and %i critical saves', (criticalSaves) => {
+it.each([0, 1])('gives Devastating with 0/0 damage no Feel No Pain roll (%i critical saves)', (criticalSaves) => {
   const attacker = new Model(2, 3, 0, 0, 2);
   const result = calcDamage(attacker, Model.basicDefender(), 1, 1, criticalSaves, 0);
   expect(result.damage).toBe(2);
-  expect(result.numHits).toBe(1);
+  expect(result.numHits).toBe(0);
 });
 
 it('counts no damaging hits for a 0/0 profile without Devastating', () => {

@@ -139,7 +139,7 @@ export const HardyX = new Note(
 );
 export const FeelNoPain = new Note(
   `FeelNoPain`,
-  `FNP is the category of abilities where just before damage is actually resolved, you roll a die for each successful hit (strike). On a roll at or above the threshold, that hit's damage is reduced by 1. Even MWx damage can be prevented via FNP.`,
+  `FNP is the category of abilities where just before damage is actually resolved, you roll a die for each successful hit (strike) whose own attack damage is positive. On a roll at or above the threshold, that hit's damage is reduced by 1. Devastating (MWx) is not attack-dice damage, so a die a save already blocked gets no roll.`,
 );
 export const SaintlyRelics = new Note(
   `Saintly Relics`,

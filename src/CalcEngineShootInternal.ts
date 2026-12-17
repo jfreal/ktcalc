@@ -151,7 +151,7 @@ export function calcPostFnpDamages(
 
 export interface DamageResult {
   damage: number;
-  numHits: number; // damage-causing hits / FNP-relevant hit instances; includes cancelled crits when MWx contributed damage
+  numHits: number; // surviving attack dice with positive own damage (plus Curse of Rot); each is one Feel No Pain roll
   survivingCritHits: number; // crit hits left after saves (each dealing critDmg); SaintlyRelics targets these
   survivingNormHits: number; // norm hits left after saves (each dealing normDmg); SaintlyRelics targets these
 }
@@ -189,10 +189,9 @@ export function calcDamage(
   critSaves: number,
   normSaves: number,
 ): DamageResult {
-  const originalCritHits = critHits;
   const mwxDamage = critHits * attacker.mwx;
   const resolve = (crits: number, norms: number) =>
-    calcDamageAfterJas(attacker, defender, originalCritHits, mwxDamage, crits, norms, critSaves, normSaves);
+    calcDamageAfterJas(attacker, defender, mwxDamage, crits, norms, critSaves, normSaves);
 
   // Just a Scratch cancels one hit before saves. Which one is best depends on what the saves can
   // then block, so try each hit type and keep the lowest damage. On equal damage,
@@ -211,7 +210,6 @@ export function calcDamage(
 function calcDamageAfterJas(
   attacker: Model,
   defender: Model,
-  originalCritHits: number,
   mwxDamage: number,
   critHits: number,
   normHits: number,
@@ -278,12 +276,9 @@ function calcDamageAfterJas(
   return damageFromSurvivors(critHits, normHits);
 
   function damageFromSurvivors(critHits: number, normHits: number): DamageResult {
-    // Only damaging hits get FNP rolls; zero-damage hits must not reduce other hits.
-    // Cancelled crits still count if MWx contributed damage.
-    const mwxCancelledCrits = attacker.mwx > 0 ? (originalCritHits - critHits) : 0;
-    const damagingCrits = attacker.critDmg + attacker.mwx > 0 ? critHits : 0;
-    const damagingNorms = attacker.normDmg > 0 ? normHits : 0;
-    const numHits = damagingCrits + damagingNorms + mwxCancelledCrits;
+    // Feel No Pain reduces attack-dice damage. Devastating is not that damage, so a
+    // die a save already blocked (or a die whose own damage is 0) gets no roll.
+    const numHits = (attacker.critDmg > 0 ? critHits : 0) + (attacker.normDmg > 0 ? normHits : 0);
     const damage = mwxDamage + critHits * attacker.critDmg + normHits * attacker.normDmg;
     return { damage, numHits, survivingCritHits: critHits, survivingNormHits: normHits };
   }
@@ -341,15 +336,15 @@ export function calcRelicsOutcomes(
   const ignoreProb = relicIgnoreProb(mode);
   const missProb = 1 - ignoreProb; // one attempt failing to ignore
 
-  // Damaging-dice groups, biggest per-die damage first (the order a player would target them).
-  // A crit also carries MWx (mortal) damage, which relics does NOT ignore; when present, the
-  // ignored crit still deals that residual damage, so it must keep its Feel No Pain roll.
-  const groups: { count: number; dieDmg: number; keepsFnpRoll: boolean }[] = [];
+  // Damaging-dice groups, biggest per-die attack damage first (the order a player would target).
+  // Relics ignore that attack damage and drop its Feel No Pain roll. Devastating stays on the
+  // total and does not keep the roll.
+  const groups: { count: number; dieDmg: number }[] = [];
   if (result.survivingCritHits > 0 && attacker.critDmg > 0) {
-    groups.push({ count: result.survivingCritHits, dieDmg: attacker.critDmg, keepsFnpRoll: attacker.mwx > 0 });
+    groups.push({ count: result.survivingCritHits, dieDmg: attacker.critDmg });
   }
   if (result.survivingNormHits > 0 && attacker.normDmg > 0) {
-    groups.push({ count: result.survivingNormHits, dieDmg: attacker.normDmg, keepsFnpRoll: false });
+    groups.push({ count: result.survivingNormHits, dieDmg: attacker.normDmg });
   }
   groups.sort((a, b) => b.dieDmg - a.dieDmg);
 
@@ -362,8 +357,7 @@ export function calcRelicsOutcomes(
     if (ignoreInGroupProb > 0) {
       outcomes.push({
         damage: Math.max(0, result.damage - group.dieDmg),
-        // drop this hit's FNP roll only if its whole damage is gone; a crit's residual MWx keeps it
-        numHits: group.keepsFnpRoll ? result.numHits : Math.max(0, result.numHits - 1),
+        numHits: Math.max(0, result.numHits - 1),
         prob: ignoreInGroupProb,
         ignored: true,
       });
