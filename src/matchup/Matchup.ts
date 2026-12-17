@@ -197,10 +197,17 @@ export const skippedEffects = new Set<string>();
 // The source registry describes All is Dust as "cap normal damage at 1", which would make Rubric
 // Marines close to immune. Scored here as the printed rule instead: a Normal Dmg of 3 or more
 // inflicts 1 less. It also only protects Rubric Marines, not the whole Warpcoven roster.
+// Imported Aerial Agility is a guaranteed ignore of one normal die. The printed ploy rolls one D6
+// whenever an attack die would inflict Normal Dmg and ignores that damage on a 5+, at most one die
+// per Shoot action. calcAerialAgilityOutcomes already rolls that way, so a re-import of the old
+// type stays on that roll.
 const EFFECT_OVERRIDES: Record<string, Partial<Effect>> = {
   all_is_dust: {
     type: 'damage_reduction_per_die',
     params: { dice_type: 'normal', threshold: 3, reduce_by: 1 },
+  },
+  aerial_agility: {
+    type: 'aerial_agility',
   },
 };
 const EFFECT_OPERATIVE_FILTER: Record<string, RegExp> = {
@@ -327,6 +334,9 @@ export function buildShootModels(
     const effect = resolveEffect(rawEffect);
     const params = effect.params;
     switch (effect.type) {
+      case 'aerial_agility':
+        def.abilities.add(Ability.AerialAgility);
+        break;
       case 'ignore_damage_dice':
         def.abilities.add(params.dice_type === 'normal' ? Ability.JustAScratchNorms : Ability.JustAScratch);
         break;
