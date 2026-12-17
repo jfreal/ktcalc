@@ -41,9 +41,10 @@ export type VespidOptions = {
   neutronCharge: boolean;
   // Communion. points: D3 a turning point, one more while the drone is alive; without a point a
   // Vespid may only shoot the closest enemy, and a second point rerolls one attack dice.
-  // free: a point for every shot, whatever it would cost.
+  // free: the points never run out, so any target and the reroll on every shot.
   communion: 'off' | 'points' | 'free';
-  // Warrior Instincts: Accurate 1 for a Warrior on a shot that spends no Communion point on the reroll
+  // Warrior Instincts: Accurate 1 for a Warrior on a shot that spends no Communion point, neither
+  // on the reroll nor on picking a target other than the closest enemy
   warriorInstincts: boolean;
   // Camouflaged: shots at the Shadestrain lose Piercing and its cover saves are critical saves.
   // The Oversight Drone ignores Piercing too.

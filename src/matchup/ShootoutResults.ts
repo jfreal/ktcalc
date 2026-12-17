@@ -71,7 +71,7 @@ export const shootoutLevelText: ShootoutLevelText[] = [
     id: 'guns',
     title: 'Guns only',
     adds: 'Weapons as printed, with their own weapon rules. No team rules and no abilities.',
-    vespids: ['Neutron Fragment, which is printed on the rail rifle: a wounded target takes D3 damage each time it activates.'],
+    vespids: ['Neutron Fragment, which is printed on the rail rifle: a target that is hit and lives takes D3 damage each time it activates.'],
     insidiants: ['Nothing beyond the weapons.'],
   },
   {
@@ -82,7 +82,7 @@ export const shootoutLevelText: ShootoutLevelText[] = [
       'Neutron Charge: Piercing 1 on neutron weapons. It needs the bearer to have moved or flown first, and every Vespid is taken to have done so.',
       'Communion: D3 points each turning point, one more while the Oversight Drone is alive. Without a point a Vespid may only shoot the closest enemy. A second point rerolls one attack dice.',
       'Communion Helm: the Strain Leader spends one point for free in each activation.',
-      'Warrior Instincts: Accurate 1 for a Warrior that spends no point on the reroll.',
+      'Warrior Instincts: Accurate 1 for a Warrior on a shot that spends no point: no reroll, and at the closest enemy.',
       'Camouflaged: shots at the Shadestrain lose Piercing, and its cover saves are critical saves. The drone ignores Piercing too.',
     ],
     insidiants: [
@@ -117,7 +117,7 @@ export const shootoutLevelText: ShootoutLevelText[] = [
     id: 'max',
     title: 'Everything, every shot',
     adds: 'A ceiling, not a real game: every buff on every shot, whatever it would cost.',
-    vespids: ['A Communion point for every shot: free choice of target and a reroll, or Warrior Instincts where that is better.'],
+    vespids: ['Communion points never run out: free choice of target and a reroll on every shot. A Warrior shooting its closest enemy takes Warrior Instincts where that is better.'],
     insidiants: [
       'Every operative INSPIRING from the first shot.',
       'All three strategy ploys at once.',

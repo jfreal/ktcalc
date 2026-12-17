@@ -77,10 +77,10 @@ const VESPID_GUNS: Record<string, string[]> = {
 };
 
 function vespidGuns(shortId: string, o: VespidOptions, state: ShotState): ShootoutGun[] {
-  // With a Communion point for every shot, a Warrior still chooses between the reroll and
-  // Warrior Instincts.
+  // With Communion points that never run out, a Warrior shooting its closest enemy still chooses
+  // between the reroll and Warrior Instincts.
   const instincts = o.warriorInstincts && shortId === 'warrior';
-  if (o.communion === 'free' && instincts && !state.boosted) {
+  if (o.communion === 'free' && instincts && !state.boosted && !state.paidTarget) {
     const withPoints: VespidOptions = { ...o, communion: 'points' };
     return [...vespidGuns(shortId, withPoints, { ...state, boosted: true }), ...vespidGuns(shortId, withPoints, state)];
   }
@@ -97,9 +97,11 @@ function vespidGuns(shortId: string, o: VespidOptions, state: ShotState): Shooto
       applyWeaponRule(p, 'Saturate', null);
     }
     // Communion: one point rerolls one attack dice
-    const communion = o.communion === 'free' || (o.communion === 'points' && state.boosted);
-    if (instincts && !communion) applyWeaponRule(p, 'Accurate', 1);
-    return toGun(p, (communion ? 1 : 0) + (o.airbornePredators ? 1 : 0), extra);
+    const reroll = o.communion === 'free' || (o.communion === 'points' && state.boosted);
+    // Warrior Instincts: Accurate 1 on a shot that spends no Communion point at all, neither on
+    // the reroll nor on picking a target other than the closest enemy
+    if (instincts && !reroll && !state.paidTarget) applyWeaponRule(p, 'Accurate', 1);
+    return toGun(p, (reroll ? 1 : 0) + (o.airbornePredators ? 1 : 0), extra);
   });
 }
 
@@ -114,8 +116,9 @@ export function buildVespids(o: VespidOptions): ShootoutTeam {
       save: op.save,
       guns: state => vespidGuns(shortId, o, state),
       support: 'oversight-drone',
-      // Communion Helm: the Strain Leader spends one Communion point for free in each activation
-      freePoints: shortId === 'strain-leader' ? 1 : 0,
+      // Communion Helm: the Strain Leader spends one Communion point for free in each activation.
+      // With points that never run out, every Vespid's choice of target is paid for.
+      freePoints: shortId === 'strain-leader' || o.communion === 'free' ? 1 : 0,
       ignoresPiercing: o.camouflage && (shortId === 'oversight-drone' || shortId === 'shadestrain'),
       defence: (defender, inCover, dodge) => {
         if (camouflaged && inCover) {
@@ -132,8 +135,10 @@ export function buildVespids(o: VespidOptions): ShootoutTeam {
   };
   if (o.communion === 'points') {
     team.points = (rng, alive) => 1 + Math.floor(rng() * 3) + (alive('oversight-drone') ? 1 : 0);
-    team.closestOnly = true;
   }
+  // Which enemy is closest matters even with endless points: a Warrior that pays to pick another
+  // target has spent a point, and so has no Warrior Instincts on that shot.
+  if (o.communion !== 'off') team.closestOnly = true;
   return team;
 }
 

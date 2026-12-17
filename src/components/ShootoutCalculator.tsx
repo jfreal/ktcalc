@@ -222,12 +222,12 @@ const ShootoutCalculator: React.FC<Props> = ({ battles = DEFAULT_BATTLES }) => {
             >
               <option value="off">Off: shoot anyone, no reroll</option>
               <option value="points">Points: D3 (+1 with the drone)</option>
-              <option value="free">A point for every shot</option>
+              <option value="free">Points never run out</option>
             </select>
           </label>
           <Check
             label="Warrior Instincts"
-            hint="Accurate 1 for a Warrior that spends no point on a reroll."
+            hint="Accurate 1 for a Warrior on a shot that spends no point: no reroll, closest enemy."
             checked={v.warriorInstincts}
             onChange={warriorInstincts => setVespids({ warriorInstincts })}
           />

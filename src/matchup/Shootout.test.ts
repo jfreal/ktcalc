@@ -320,6 +320,17 @@ describe(runShootout.name, () => {
       const helm = kills({ ...team('a', { ...shooters, freePoints: 1 }), closestOnly: true });
       expect(helm).toBeGreaterThan(tied);
     });
+
+    it('tells a shot that a point was spent to pick its target', () => {
+      // these shooters have nothing to fire on a shot that paid for its target, so all the points
+      // in the world leave them shooting their closest enemy
+      const picky: ShootoutOperative = { ...shooters, guns: state => state.paidTarget ? [] : [gun(3)] };
+      const tied = kills({ ...team('a', shooters), closestOnly: true });
+      expect(kills({ ...team('a', picky), closestOnly: true, points: () => 99 })).toBeCloseTo(tied, 10);
+      expect(kills({ ...team('a', { ...picky, freePoints: 1 }), closestOnly: true })).toBeCloseTo(tied, 10);
+      // a team free to shoot anyone never pays for a target
+      expect(kills(team('a', picky))).toBeCloseTo(kills(team('a', shooters)), 10);
+    });
   });
 
   it('fires a shot at the price it was chosen at', () => {
@@ -429,6 +440,27 @@ describe(runShootout.name, () => {
     const extra = withTokens.a.woundShare[0] - without.a.woundShare[0];
     expect(extra).toBeGreaterThan(0.01);
     expect(extra).toBeLessThan(0.03);
+  });
+
+  it('leaves a fragment token when a relic ignores the only hit', () => {
+    // One attack dice and a target that cannot save: every hit is resolved, and a relic can only
+    // ignore that one dice. The relic takes away the hit's damage, never its token, so the tokens
+    // add the same damage with relics as without.
+    const oneDice = (fragment: boolean): ShootoutGun =>
+      ({ name: 'one dice', attacker: new Model(1, 2, 3, 4), saturate: false, fragment });
+    const victim = trooper(1, [], 60, 7);
+    const plain = team('plain', victim);
+    const relics: ShootoutTeam = {
+      ...team('relics', victim),
+      relics: { mode: SaintlyRelicsInspiring, inspiredMode: SaintlyRelicsInspiring, perTurningPoint: 99, perBattle: 99 },
+    };
+    const removed = (fragment: boolean, enemy: ShootoutTeam) =>
+      last(runShootout(team('a', trooper(1, [oneDice(fragment)])), enemy, { ...quick, coverChance: 0 }).a.woundShare);
+    // the relic does work: it saves wounds from the hits themselves
+    expect(removed(false, relics)).toBeLessThan(removed(false, plain) - 0.02);
+    const fromTokens = removed(true, plain) - removed(false, plain);
+    expect(fromTokens).toBeGreaterThan(0.1);
+    expect(removed(true, relics) - removed(false, relics)).toBeCloseTo(fromTokens, 2);
   });
 });
 

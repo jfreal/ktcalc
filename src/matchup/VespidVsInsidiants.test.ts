@@ -84,6 +84,16 @@ describe('Vespid Stingwings', () => {
     const instincts = gun(team, 'warrior').attacker, communion = gun(team, 'warrior', { boosted: true }).attacker;
     expect([instincts.autoNorms, instincts.reroll]).toEqual([1, Ability.None]);
     expect([communion.autoNorms, communion.reroll]).toEqual([0, Ability.Balanced]);
+    // a point spent to pick a target other than the closest enemy costs the Accurate 1 as well,
+    // and buys no reroll
+    const picked = gun(team, 'warrior', { paidTarget: true }).attacker;
+    expect([picked.autoNorms, picked.reroll]).toEqual([0, Ability.None]);
+    const pickedAndRerolled = gun(team, 'warrior', { paidTarget: true, boosted: true }).attacker;
+    expect([pickedAndRerolled.autoNorms, pickedAndRerolled.reroll]).toEqual([0, Ability.Balanced]);
+    // with Communion switched off nobody pays for a target, so the Accurate 1 is always there
+    const noCommunion = buildVespids({ ...vespidOptions('rules'), communion: 'off' });
+    expect(noCommunion.closestOnly).toBeUndefined();
+    expect(gun(noCommunion, 'warrior').attacker.autoNorms).toBe(1);
     // nobody else has Warrior Instincts
     expect(gun(team, 'strain-leader').attacker.autoNorms).toBe(0);
   });
@@ -149,10 +159,16 @@ describe('Vespid Stingwings', () => {
   it('have no limit on Communion at the top level', () => {
     const team = vespidTeam('max');
     expect(team.points).toBeUndefined();
-    expect(team.closestOnly).toBeUndefined();
-    // a Warrior still picks between the reroll and Warrior Instincts
-    const rerolls = guns(team, 'warrior', { supported: true }).map(g => g.attacker.reroll).sort();
-    expect(rerolls).toEqual([Ability.Balanced, Ability.DoubleBalanced].sort());
+    // every Vespid pays for its choice of target without taking from a pool
+    expect(team.closestOnly).toBe(true);
+    for (const o of team.operatives) expect(o.freePoints).toBe(1);
+    // a Warrior shooting its closest enemy still picks between the reroll and Warrior Instincts
+    const closest = guns(team, 'warrior', { supported: true }).map(g => g.attacker);
+    expect(closest.map(a => a.reroll).sort()).toEqual([Ability.Balanced, Ability.DoubleBalanced].sort());
+    expect(closest.map(a => a.autoNorms).sort()).toEqual([0, 1]);
+    // one that picked another target has spent a point: the reroll only
+    const picked = guns(team, 'warrior', { supported: true, paidTarget: true }).map(g => g.attacker);
+    expect(picked.map(a => [a.autoNorms, a.reroll])).toEqual([[0, Ability.DoubleBalanced]]);
     expect(gun(team, 'strain-leader', { supported: true }).attacker.reroll).toBe(Ability.DoubleBalanced);
   });
 });

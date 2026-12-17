@@ -17,7 +17,8 @@ import { relicIgnoreProb } from 'src/SaintlyRelics';
 //   - a buff from a support operative lasts while that operative is alive (`support`)
 //   - a pool of points refilled each turning point pays for a better profile, one shot at a time
 //     (`points`: Communion points, command points for a firefight ploy)
-//   - a team that may only shoot its closest enemy pays a point to pick its target (`closestOnly`)
+//   - a team that may only shoot its closest enemy pays a point to pick its target (`closestOnly`),
+//     and the shot is told so (`ShotState.paidTarget`)
 //   - an operative that kills, or is picked by its leader, shoots better for the rest of the
 //     battle (`inspiration`)
 //   - a few enemy operatives carry a mark each turning point (`marks`)
@@ -33,7 +34,9 @@ export type ShootoutGun = {
   name: string;
   attacker: Model;
   saturate: boolean; // ignores the target's cover save
-  fragment?: boolean; // a damaged survivor takes D3 damage each time it activates, per token
+  // A survivor with an attack dice resolved against it gains a token, and takes D3 damage per
+  // token each time it activates. A dice whose damage a relic ignored was still resolved.
+  fragment?: boolean;
   kindles?: boolean; // once per turning point, damaging without killing inspires one friendly operative
 };
 
@@ -41,6 +44,7 @@ export type ShootoutGun = {
 export type ShotState = {
   supported: boolean; // the friendly operative named in `support` is alive
   boosted: boolean; // one of the team's points is spent on this shot
+  paidTarget: boolean; // one of the team's points was spent to pick this shot's target
   inspired: boolean; // the shooter is inspired
   marked: boolean; // the target carries one of this team's marks
   wounded: boolean; // the shooter has lost at least one wound
@@ -48,7 +52,7 @@ export type ShotState = {
 };
 
 export const plainShot: ShotState = {
-  supported: false, boosted: false, inspired: false, marked: false, wounded: false, sometimes: false,
+  supported: false, boosted: false, paidTarget: false, inspired: false, marked: false, wounded: false, sometimes: false,
 };
 
 export type ShootoutOperative = {
@@ -382,12 +386,12 @@ type SideState = {
   relicsThisBattle: number;
 };
 
-const STATES = 32; // every combination of the five ShotState flags
+const STATES = 64; // every combination of the six ShotState flags
 const RELIC_MODES = 3;
 
 function stateBits(state: ShotState): number {
   return (state.supported ? 1 : 0) | (state.boosted ? 2 : 0) | (state.inspired ? 4 : 0)
-    | (state.marked ? 8 : 0) | (state.wounded ? 16 : 0);
+    | (state.marked ? 8 : 0) | (state.wounded ? 16 : 0) | (state.paidTarget ? 32 : 0);
 }
 
 function newSide(team: ShootoutTeam, enemy: ShootoutTeam): SideState {
@@ -487,15 +491,16 @@ export function prepareShootout(
   };
 
   // The profiles `model` may fire at `target` right now: its normal ones, then (if asked for) the
-  // ones a point buys.
+  // ones a point buys. `paidTarget`: a point is spent to pick this target.
   const profilesFor = (
-    side: SideState, model: number, other: SideState, target: number, withBoosted: boolean,
+    side: SideState, model: number, other: SideState, target: number, withBoosted: boolean, paidTarget: boolean,
   ): ShotTable[][] => {
     const op = side.op[model], targetOp = other.op[target];
     const operative = side.team.operatives[op];
     const state: ShotState = {
       supported: side.supportOp[op] >= 0 && side.aliveByOp[side.supportOp[op]] > 0,
       boosted: false,
+      paidTarget,
       inspired: side.inspired[model],
       marked: side.marked[target],
       wounded: side.wounds[model] < operative.wounds,
@@ -606,7 +611,7 @@ export function prepareShootout(
 
     const woundsLeft = other.wounds[target];
     const startingWounds = other.team.operatives[other.op[target]].wounds;
-    const [plain, boosted] = profilesFor(side, model, other, target, affordable > targetCost);
+    const [plain, boosted] = profilesFor(side, model, other, target, affordable > targetCost, targetCost > 0);
     let best: ShotOption | undefined, bestNet = -Infinity;
     const consider = (tables: ShotTable[], cost: number) => {
       for (const table of tables) {
@@ -670,12 +675,17 @@ export function prepareShootout(
       const needed = side.team.inspiration?.onKillOfWounds;
       if (needed !== undefined && targetOperative.wounds >= needed) side.inspired[model] = true;
     }
-    else if (dmg > 0) {
-      other.wounds[target] -= dmg;
-      if (table.gun.fragment) other.tokens[target]++;
-      if (table.gun.kindles && !side.kindled[model]) {
-        side.kindled[model] = true;
-        inspireOne(side, model);
+    else {
+      // A fragment token needs an attack dice to be resolved, not damage to be dealt: a shot whose
+      // only damaging dice was ignored by a relic deals nothing and still leaves one. A shot that
+      // missed or was saved resolved no dice.
+      if (table.gun.fragment && (dmg > 0 || table.spendsRelic[i])) other.tokens[target]++;
+      if (dmg > 0) {
+        other.wounds[target] -= dmg;
+        if (table.gun.kindles && !side.kindled[model]) {
+          side.kindled[model] = true;
+          inspireOne(side, model);
+        }
       }
     }
   };
