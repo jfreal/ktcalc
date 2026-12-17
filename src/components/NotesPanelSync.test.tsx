@@ -117,9 +117,11 @@ describe('notes panels follow the controls', () => {
       ...defenderNotedControls,
     ]);
     expect(notes).toContain(N.Punishing);
+    expect(notes).toContain(N.PunishingDefence);
     expect(notes).toContain(N.FailsToNorms);
     expect(notes).toContain(N.Indomitus);
     expect(advancedNotes.has(N.Punishing)).toBe(false);
+    expect(advancedNotes.has(N.PunishingDefence)).toBe(true);
     expect(advancedNotes.has(N.FailsToNorms)).toBe(true);
     expect(advancedNotes.has(N.Indomitus)).toBe(false);
     expect(notes.filter(note => note === N.Reroll)).toHaveLength(1);
@@ -157,11 +159,17 @@ describe('notes panels follow the controls', () => {
       ...namesInPanelOrder(shoot.notes, shoot.advancedNotes),
     ]);
     const advancedHeader = within(shootNotes).getByText(/only shown when/i);
-    const punishing = within(shootNotes).getByText('Punishing');
+    const punishings = within(shootNotes).getAllByText('Punishing');
     const fails = within(shootNotes).getByText('FailsToNorms');
+    expect(punishings).toHaveLength(2);
     expect(
-      (punishing.compareDocumentPosition(advancedHeader) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+      (punishings[0].compareDocumentPosition(advancedHeader) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
     ).toBe(true);
+    expect(
+      (advancedHeader.compareDocumentPosition(punishings[1]) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+    ).toBe(true);
+    expect(shootNotes.textContent).toContain('a critical save counts as two normal saves');
+    expect(shootNotes.textContent).toContain('expected damage after the defender\'s saves');
     expect(
       (advancedHeader.compareDocumentPosition(fails) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
     ).toBe(true);

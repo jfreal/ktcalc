@@ -80,6 +80,14 @@ export const Punishing = new Note(
     + `expected damage after the defender's saves, cover, and Piercing, not the raw dice total. The shoot score `
     + `includes saves, cover, and Piercing, and does not include Feel No Pain or Saintly Relics.`,
 );
+// Defence dice are scored with no damage and no hit scorer, so outcomeValue falls back to
+// save weight (a crit save is worth two normal saves) rather than the attacker's damage score.
+export const PunishingDefence = new Note(
+  `Punishing`,
+  `Retain a failed save as a normal save if you had at least one critical save. `
+    + `That retained norm still cannot be promoted by Rending or NormsToCrits. `
+    + `On defence this is not an expected-damage comparison: a critical save counts as two normal saves.`,
+);
 export const CoverNormSaves = new Note(
   `Cover Saves`,
   `How many saves can be automatically retained as a normal success. A dice can only be retained once, so a cover save `
