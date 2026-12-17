@@ -1,0 +1,35 @@
+verify-ktcalc doctor: instance is worth driving
+verify-ktcalc drive-shoot: PASS
+--- shoot-result.json ---
+{
+  "feature": "shooting",
+  "url": "http://127.0.0.1:4173/",
+  "before": {
+    "h1": "Kill Team 2024 Shooting Calculator",
+    "situation1Attacks": "4",
+    "situation1AverageDamage": "3.29",
+    "situation2AverageDamage": "3.29"
+  },
+  "after": {
+    "h1": "Kill Team 2024 Shooting Calculator",
+    "situation1Attacks": "5",
+    "situation1AverageDamage": "5.04",
+    "situation2AverageDamage": "3.29"
+  },
+  "attacksStepped": true,
+  "damageChanged": true,
+  "situation2Unchanged": true
+}
+
+Commands:
+  .cursor/skills/verify-ktcalc/scripts/launch.sh
+  .cursor/skills/verify-ktcalc/scripts/doctor.sh
+  .cursor/skills/verify-ktcalc/scripts/drive-shoot.mjs
+Unit tests before fix:
+  CI=true npx react-scripts test --watchAll=false --watch=false --testPathPattern src/matchup/Matchup.test.ts --testNamePattern "Aerial Agility"
+  Tests: 1 failed, 26 skipped
+  Failure: expect(def.has(Ability.AerialAgility)).toBe(true) received false
+Unit tests after fix:
+  CI=true npm run testq
+  Test Suites: 3 skipped, 41 passed, 41 of 44 total
+  Tests: 4 skipped, 685 passed, 689 total
