@@ -172,7 +172,9 @@ const ShootoutCalculator: React.FC<Props> = ({ battles = DEFAULT_BATTLES }) => {
                   : 'Fighting new battles for these switches.'
                 : running
                   ? `Fighting: ${outcome!.battles.toLocaleString('en-US')} of ${battles.toLocaleString('en-US')} battles.`
-                  : `${outcome!.battles.toLocaleString('en-US')} battles. Good to about ${margin} points either way.`}
+                  : outcome!.battles < battles
+                    ? `Stopped after ${outcome!.battles.toLocaleString('en-US')} of ${battles.toLocaleString('en-US')} battles, so this result is unfinished.`
+                    : `${outcome!.battles.toLocaleString('en-US')} battles. Good to about ${margin} points either way.`}
             </p>
           </>
         ) : (
