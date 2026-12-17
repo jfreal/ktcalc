@@ -1,0 +1,24 @@
+PR: https://github.com/jfreal/ktcalc/pull/114
+Branch: cursor/sturdy-piercing-devastating-60fc
+Result: PASS
+
+npm run testq
+Test Suites: 3 skipped, 41 passed, 41 of 44 total
+Tests: 4 skipped, 685 passed, 689 total
+Exit: 0
+
+.cursor/skills/verify-ktcalc/scripts/launch.sh
+verify-ktcalc: ready at http://127.0.0.1:4173/
+
+.cursor/skills/verify-ktcalc/scripts/doctor.sh
+verify-ktcalc doctor: instance is worth driving
+
+node .cursor/skills/verify-ktcalc/scripts/drive-shoot.mjs
+verify-ktcalc drive-shoot: PASS
+Situation 1 Attacks 4 -> 5
+Situation 1 Average Damage 3.29 -> 5.04
+Situation 2 Average Damage stayed 3.29
+
+The Sturdy change is in the shoot damage engine used by matchup scoring.
+The shooting calculator has no Sturdy control. drive-shoot checks that a
+normal shot still updates Situation 1 and leaves Situation 2 alone.
