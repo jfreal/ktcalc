@@ -210,7 +210,7 @@ const ShootoutCalculator: React.FC<Props> = ({ battles = DEFAULT_BATTLES }) => {
           </label>
           <Check
             label="Neutron Charge"
-            hint="Piercing 1 on neutron weapons."
+            hint="Piercing 1 on neutron weapons. The Vespid must have moved or flown."
             checked={v.neutronCharge}
             onChange={neutronCharge => setVespids({ neutronCharge })}
           />
@@ -245,7 +245,7 @@ const ShootoutCalculator: React.FC<Props> = ({ battles = DEFAULT_BATTLES }) => {
           />
           <Check
             label="Airborne Predators"
-            hint="Balanced."
+            hint="Balanced. The Vespid must have moved or flown in that activation."
             checked={v.airbornePredators}
             onChange={airbornePredators => setVespids({ airbornePredators })}
           />

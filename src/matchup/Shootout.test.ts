@@ -265,6 +265,24 @@ describe(runShootout.name, () => {
       expect(runShootout(mentored, enemy, once)).toEqual(plain);
     });
 
+    it('never comes from a mentor that is killed before it activates', () => {
+      // One follower that only shoots well once inspired, and a mentor with no gun, one wound and
+      // no save. Two snipers: the first shot kills the mentor before its turn comes.
+      const snipers = team('enemy', trooper(2, [strong], 30));
+      const tank: ShootoutOperative = { ...stateful(1, 'inspired'), wounds: 60 };
+      const mentor = (wounds: number, save: number): ShootoutOperative =>
+        ({ ...trooper(1, [], wounds, save), name: 'leader' });
+      const squad = (leader: ShootoutOperative, inspiring: boolean): ShootoutTeam =>
+        ({ ...team('a', tank, leader), ...(inspiring ? { inspiration: { mentor: 'leader' } } : {}) });
+      const removed = (a: ShootoutTeam) => last(runShootout(a, snipers, quick).a.woundShare);
+
+      const doomed = mentor(1, 7);
+      expect(removed(squad(doomed, true))).toBeCloseTo(removed(squad(doomed, false)), 2);
+      // the same mentor, hard to kill, does inspire
+      const safe = mentor(60, 4);
+      expect(removed(squad(safe, true))).toBeGreaterThan(removed(squad(safe, false)) + 0.05);
+    });
+
     it('comes from a kindling weapon that wounds without killing', () => {
       const tough = team('enemy', unarmed(8, 30));
       const kindler: ShootoutOperative = {

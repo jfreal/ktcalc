@@ -88,7 +88,7 @@ export const shootoutLevelText: ShootoutLevelText[] = [
     insidiants: [
       'Inspiration: an operative that kills a Vespid becomes INSPIRING for the rest of the battle. Its weapons have Severe.',
       'Inspired Strikes: +1 Critical Dmg for an INSPIRING Warrior.',
-      'Spiritual Mentor: when the Superior activates, it makes one more operative INSPIRING for the turning point, before it shoots.',
+      'Spiritual Mentor: when the Superior activates, it makes one more operative INSPIRING before it shoots. A Superior killed first inspires nobody.',
       'Inspirational Pyre: a Cremator that wounds without killing makes one more operative INSPIRING, once a turning point.',
       'Holy Example: an INSPIRING Superior shoots with Ceaseless (Fervent Hate, free for itself).',
       'Saintly Relics: a 6 ignores one attack dice, rolled on one D6, or two for an INSPIRING target. One dice a turning point, two a battle.',
