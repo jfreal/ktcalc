@@ -385,7 +385,11 @@ export function buildShootModels(
         if (params.dice_type !== 'normal') p.critDmg = Math.min(p.critDmg, params.max);
         break;
       case 'crit_to_normal_attack':
-        if (params.count >= p.atk) {
+        if (effect.id === 'sturdy') {
+          // Defence dice are collected after Piercing Crits and Devastating have resolved.
+          def.abilities.add(Ability.Sturdy);
+        }
+        else if (params.count >= p.atk) {
           // every crit becomes a normal hit: nothing that needs a crit can happen
           p.lethal = 7;
           p.devastating = 0;

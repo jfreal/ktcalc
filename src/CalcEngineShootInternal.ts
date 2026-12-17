@@ -191,8 +191,19 @@ export function calcDamage(
 ): DamageResult {
   const originalCritHits = critHits;
   const mwxDamage = critHits * attacker.mwx;
-  const resolve = (crits: number, norms: number) =>
-    calcDamageAfterJas(attacker, defender, originalCritHits, mwxDamage, crits, norms, critSaves, normSaves);
+  // Sturdy is collected with the defence dice, so Piercing Crits (defenceDiceFor) and
+  // Devastating (mwxDamage) already saw these crits. Saves and the die's own damage treat
+  // them as normals: one normal save blocks one, for normDmg.
+  const sturdyCrits = defender.has(Ability.Sturdy) ? critHits : 0;
+  if (sturdyCrits > 0) {
+    normHits += critHits;
+    critHits = 0;
+  }
+  const hitsAfterConvert = critHits + normHits;
+  const resolve = (crits: number, norms: number) => calcDamageAfterJas(
+    attacker, defender, originalCritHits, mwxDamage, crits, norms, critSaves, normSaves,
+    Math.max(0, sturdyCrits - (hitsAfterConvert - crits - norms)),
+  );
 
   // Just a Scratch cancels one hit before saves. Which one is best depends on what the saves can
   // then block, so try each hit type and keep the lowest damage. On equal damage,
@@ -217,8 +228,10 @@ function calcDamageAfterJas(
   normHits: number,
   critSaves: number,
   normSaves: number,
+  formerCrits: number,
 ): DamageResult {
   const numNormalSavesToCancelCritHit = 2; // for Kill Team rules, not Fire Team rules
+  const normsBeforeDiscard = normHits;
 
   function critSavesCancelCritHits() {
     const numCancels = Math.min(critSaves, critHits);
@@ -280,11 +293,24 @@ function calcDamageAfterJas(
   function damageFromSurvivors(critHits: number, normHits: number): DamageResult {
     // Only damaging hits get FNP rolls; zero-damage hits must not reduce other hits.
     // Cancelled crits still count if MWx contributed damage.
+    const damage = mwxDamage + critHits * attacker.critDmg + normHits * attacker.normDmg;
+    if (defender.has(Ability.Sturdy) && originalCritHits > 0) {
+      // Converted crits are cancelled before real normals. Devastating lands either way, and a
+      // real normal that survives can still roll Feel No Pain. A saved converted crit rolls once
+      // for the Devastating; one that gets through rolls once for that and its normal damage.
+      const removedFormer = Math.min(formerCrits, Math.max(0, normsBeforeDiscard - normHits));
+      const survivingFormer = formerCrits - removedFormer;
+      let numHits = attacker.normDmg > 0 ? normHits : 0;
+      if (attacker.mwx > 0) {
+        numHits += originalCritHits - survivingFormer;
+        if (attacker.normDmg <= 0) numHits += survivingFormer;
+      }
+      return { damage, numHits, survivingCritHits: critHits, survivingNormHits: normHits };
+    }
     const mwxCancelledCrits = attacker.mwx > 0 ? (originalCritHits - critHits) : 0;
     const damagingCrits = attacker.critDmg + attacker.mwx > 0 ? critHits : 0;
     const damagingNorms = attacker.normDmg > 0 ? normHits : 0;
     const numHits = damagingCrits + damagingNorms + mwxCancelledCrits;
-    const damage = mwxDamage + critHits * attacker.critDmg + normHits * attacker.normDmg;
     return { damage, numHits, survivingCritHits: critHits, survivingNormHits: normHits };
   }
 }
