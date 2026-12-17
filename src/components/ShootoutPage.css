@@ -1,0 +1,78 @@
+/* Shootout page (see ShootoutPage.tsx). It sits on the matchup page's styles (.Matchup); only what
+   that stylesheet lacks is here, scoped to .Shootout. */
+
+/* One column, narrower than the matchup table's page: the level table, the two lists of rules and
+   the calculator all end on the same right edge. */
+.Matchup.Shootout { max-width: 960px; }
+.Shootout-crumb { font-size: 13px; margin: 0 0 6px; }
+.Shootout-crumb a { color: var(--matchup-link); }
+.Shootout h3 { font-size: 14px; font-weight: 700; margin: 20px 0 6px; }
+.Shootout .Matchup-pair h3 { margin-top: 8px; }
+.Shootout ul.Matchup-notes { padding-left: 20px; margin: 0 0 8px; }
+
+/* The level table: the description sits under the level's name and wraps, the numbers do not. */
+.Shootout .Shootout-levels td.Shootout-level { white-space: normal; text-align: left; }
+.Shootout-adds { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--matchup-body); }
+.Shootout .Shootout-levels td { vertical-align: middle; padding-top: 6px; padding-bottom: 6px; }
+.Shootout .Shootout-text { text-align: left; white-space: normal; }
+.Shootout-barCell { width: 200px; min-width: 120px; }
+
+.Shootout-bar { display: flex; height: 12px; width: 100%; border: 1px solid var(--matchup-border); background: #fff; }
+.Shootout-bar > span { display: block; height: 100%; }
+.Shootout-barVespid { background: #2e7d32; }
+.Shootout-barTied { background: var(--matchup-subtle); }
+.Shootout-barInsidiant { background: #c62828; }
+.Shootout-swatch { display: inline-block; width: 12px; height: 12px; margin-left: 8px; }
+.Shootout-swatch:first-child { margin-left: 0; }
+
+@media (max-width: 640px) {
+  .Shootout-barCell { display: none; }
+  .Shootout .Shootout-levels th:nth-child(3) { display: none; }
+  .Shootout .Shootout-levels th { white-space: normal; }
+}
+
+/* The live calculator (ShootoutCalculator.tsx). */
+.Shootout-calc { margin-top: 28px; }
+.Shootout-presets { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0 0 10px; font-size: 13px; }
+.Shootout-presets button {
+  font-size: 13px;
+  padding: 3px 9px;
+  border: 1px solid var(--matchup-border);
+  background: var(--matchup-subtle);
+  color: var(--matchup-link);
+  cursor: pointer;
+}
+.Shootout-presets button:hover { text-decoration: underline; }
+
+/* The answer stays in view while the switches below it scroll. */
+.Shootout-result {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 8px 12px;
+  border: 1px solid var(--matchup-border);
+  background: var(--matchup-strip);
+}
+.Shootout-resultLine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.Shootout-resultLine .Shootout-bar { flex: 1 1 160px; min-width: 120px; height: 14px; }
+.Shootout-result .Matchup-help { margin: 4px 0 0; }
+
+.Shootout-panels { display: flex; flex-wrap: wrap; gap: 12px 16px; margin-top: 12px; align-items: flex-start; }
+.Shootout-panels fieldset {
+  flex: 1 1 260px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--matchup-border);
+  background: var(--matchup-subtle);
+}
+.Shootout-panels legend { float: none; width: auto; margin: 0; padding: 0 6px; font-size: 14px; font-weight: 700; }
+.Shootout-check, .Shootout-share, .Shootout-select { display: flex; margin: 0 0 8px; font-size: 13px; line-height: 1.35; }
+.Shootout-check { gap: 8px; align-items: flex-start; cursor: pointer; }
+.Shootout-check input { margin-top: 3px; flex: none; }
+.Shootout-share, .Shootout-select { flex-direction: column; gap: 3px; }
+.Shootout-share input { width: 100%; }
+.Shootout-select { font-weight: 600; }
+.Shootout-select select { font-size: 13px; font-weight: 400; padding: 3px 6px; max-width: 100%; }
+.Shootout-hint { color: var(--matchup-muted); font-weight: 400; }
+.Shootout-stale { opacity: 0.45; }

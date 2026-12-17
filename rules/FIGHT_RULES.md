@@ -39,8 +39,10 @@ The loop continues while either fighter still has successes and both are alive
 (`resolveFight`). A fighter with no successes simply passes its turn; the other keeps
 resolving its remaining dice.
 
-Some abilities act **before** the alternation begins (e.g. **Duelist** forces one free parry
-up front — see `handleDuelist`).
+Some abilities act **before** the alternation begins. **Duelist**
+spends one success to parry before the alternating sequence (`handleDuelist`).
+That opening parry is skipped when a normal parry would cancel nothing
+(no crit of your own, and the opponent has no normal or has Brutal).
 
 ---
 

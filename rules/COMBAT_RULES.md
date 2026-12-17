@@ -107,7 +107,7 @@ Just before damage is resolved, roll one die for each surviving hit (strike):
 - **Threshold**: 4+, 5+, or 6+ (set in the Defender's advanced params)
 - On a roll **at or above** the threshold, that hit's damage is reduced by 1 (to a minimum of 0)
 - One roll per surviving hit, not per point of damage
-- Even MWx (Devastating) damage can be prevented via FNP
+- Devastating (MWx) is not damage inflicted by an attack dice, so Feel No Pain does not roll against a die a save already blocked. A surviving hit with positive attack damage still gets one roll, and that roll subtracts 1 from the die
 
 ### Saintly Relics
 

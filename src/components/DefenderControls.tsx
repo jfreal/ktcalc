@@ -58,7 +58,7 @@ export const defenderParamSpecs: readonly ParamSpec<DefenderParamId>[] = [
   { id: 'coverCrits', label: N.CoverCritSaves, advanced: true },
   { id: 'normsToCrits', label: N.NormsToCrits, advanced: true },
   { id: 'failsToNorms', label: N.FailsToNorms, advanced: true },
-  { id: 'punishing', label: N.Punishing, advanced: true },
+  { id: 'punishing', label: N.PunishingDefence, advanced: true },
   { id: 'hardy', label: N.HardyX, advanced: true },
   { id: 'fnp', label: N.FeelNoPain, advanced: true },
   { id: 'relics', label: N.SaintlyRelics, advanced: true },

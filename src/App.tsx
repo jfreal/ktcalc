@@ -12,6 +12,7 @@ import FightSection from 'src/components/FightSection';
 import HelpPage from 'src/components/HelpPage';
 import Layout from 'src/components/Layout';
 import MatchupPage from 'src/components/MatchupPage';
+import ShootoutPage, { SHOOTOUT_PATH } from 'src/components/ShootoutPage';
 import RuleDocPage from 'src/components/RuleDocPage';
 import Seo from 'src/components/Seo';
 import LethalRelentlessNote from 'src/components/notes/LethalRelentlessNote';
@@ -164,6 +165,14 @@ const App = () => (
         element={
           <ErrorBoundary fallbackRender={fallbackRender}>
             <MatchupPage />
+          </ErrorBoundary>
+        }
+      />
+      <Route
+        path={SHOOTOUT_PATH}
+        element={
+          <ErrorBoundary fallbackRender={fallbackRender}>
+            <ShootoutPage />
           </ErrorBoundary>
         }
       />

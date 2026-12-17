@@ -159,7 +159,8 @@ describe('scoreShot', () => {
 
     const saved = calcDamage(atk, def, 1, 0, 0, 1);
     expect(saved.damage).toBe(2);
-    expect(saved.numHits).toBe(1);
+    // Devastating is not attack-dice damage, so the saved die gets no Feel No Pain roll.
+    expect(saved.numHits).toBe(0);
     const through = calcDamage(atk, def, 1, 0, 0, 0);
     expect(through.damage).toBe(2 + atk.normDmg);
     expect(through.numHits).toBe(1);
@@ -233,6 +234,23 @@ describe('scoreShot', () => {
     // an every-turn protection (Just a Scratch on normals, no once-per-battle note) applies to both shots
     expect(scoreShot(bolter, target, [registry.defender.just_a_scratch]).kill2)
       .toBeLessThanOrEqual(score.kill2);
+  });
+
+  it('scores Vespid Aerial Agility as a 5+ ignore of one normal, not a guaranteed cancel', () => {
+    const vespid = { save: 5, wounds: 9 };
+    // Piercing 3 strips the three defence dice, so one normal of 3 always reaches damage.
+    const gun = parseWeapon(weapon({ atk: 1, normal_dmg: 3, crit_dmg: 4, rules: ['Piercing 3'] }));
+    const [atk, def] = buildShootModels(gun, vespid, [registry.defender.aerial_agility], false);
+    expect(def.has(Ability.AerialAgility)).toBe(true);
+    expect(def.has(Ability.JustAScratchNorms)).toBe(false);
+
+    const [, scratch] = buildShootModels(gun, vespid, [registry.defender.just_a_scratch], false);
+    expect(scratch.has(Ability.JustAScratchNorms)).toBe(true);
+    expect(scratch.has(Ability.AerialAgility)).toBe(false);
+
+    const probs = calcDmgProbs(atk.withAlwaysNorm(), def);
+    expect(probs.get(0)).toBeCloseTo(2 / 6, 10);
+    expect(probs.get(3)).toBeCloseTo(4 / 6, 10);
   });
 
   it('every defender effect in the data leaves the score between 0 and 1', () => {
