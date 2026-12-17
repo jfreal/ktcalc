@@ -1,0 +1,29 @@
+verify-ktcalc PR 112 — Feel No Pain vs blocked Devastating
+
+PASS
+
+Unit tests
+  command: CI=true npm run testq
+  result: Test Suites: 3 skipped, 41 passed, 41 of 44 total
+          Tests: 4 skipped, 686 passed, 690 total
+          Snapshots: 0 total
+          exit 0
+  skipped suites: DiffSweep, DiffSweepFight, MatchupMatrix (opt-in sweeps)
+
+UI
+  command: .cursor/skills/verify-ktcalc/scripts/launch.sh
+  result: verify-ktcalc: ready at http://127.0.0.1:4173/
+
+  command: .cursor/skills/verify-ktcalc/scripts/drive-shoot.mjs
+  result: verify-ktcalc drive-shoot: PASS
+          Situation 1 Attacks 4 -> 5, Average Damage 3.29 -> 5.04
+          Situation 2 Average Damage stayed 3.29
+
+  Devastating + Feel No Pain (Situation 1):
+    Attacks 1, BS 2+, Crit Dmg 4, Devastating 3, Piercing 2, Lethal 2+
+    Defender Save 2+, Hardy 2+, three defence dice reduced to one by Piercing 2
+    Feel No Pain off: Average Damage 3.06. Situation 2 stayed 3.29.
+    Feel No Pain 6+: Average Damage 3.03. Situation 2 stayed 3.29.
+    Damage probabilities: 0 16.67%, 3 69.44%, 6 2.31%, 7 11.57%. No row for damage 2.
+    Combat rules page shows: Devastating (MWx) is not damage inflicted by an attack
+    dice, so Feel No Pain does not roll against a die a save already blocked.

@@ -1,0 +1,144 @@
+{
+  "feature": "devastating-feel-no-pain",
+  "url": "http://127.0.0.1:4173/",
+  "clicks": {
+    "attacks": [
+      {
+        "before": "4",
+        "after": "3"
+      },
+      {
+        "before": "3",
+        "after": "2"
+      },
+      {
+        "before": "2",
+        "after": "1"
+      }
+    ],
+    "bs": {
+      "before": "3+",
+      "after": "2+"
+    },
+    "devastating": [
+      {
+        "before": "X",
+        "after": "1"
+      },
+      {
+        "before": "1",
+        "after": "2"
+      },
+      {
+        "before": "2",
+        "after": "3"
+      }
+    ],
+    "piercing": [
+      {
+        "before": "X",
+        "after": "1"
+      },
+      {
+        "before": "1",
+        "after": "2"
+      }
+    ],
+    "lethal": [
+      {
+        "before": "X",
+        "after": "5+"
+      },
+      {
+        "before": "5+",
+        "after": "4+"
+      },
+      {
+        "before": "4+",
+        "after": "3+"
+      },
+      {
+        "before": "3+",
+        "after": "2+"
+      }
+    ],
+    "save": {
+      "before": "3+",
+      "after": "2+"
+    },
+    "hardy": [
+      {
+        "before": "X",
+        "after": "5+"
+      },
+      {
+        "before": "5+",
+        "after": "4+"
+      },
+      {
+        "before": "4+",
+        "after": "3+"
+      },
+      {
+        "before": "3+",
+        "after": "2+"
+      }
+    ],
+    "fnp": {
+      "before": "X",
+      "after": "6+"
+    }
+  },
+  "situation2Before": "3.29",
+  "beforeFnp": {
+    "attacks": "1",
+    "bs": "2+",
+    "crit": "4",
+    "devastating": "3",
+    "piercing": "2",
+    "lethal": "2+",
+    "save": "2+",
+    "hardy": "2+",
+    "fnp": "X",
+    "situation1Average": "3.06",
+    "situation2Average": "3.29"
+  },
+  "afterFnp": {
+    "fnp": "6+",
+    "fnpTitle": "FNP is the category of abilities where just before damage is actually resolved, you roll a die for each successful hit (strike) whose own attack damage is positive. On a roll at or above the threshold, that hit's damage is reduced by 1. Devastating (MWx) is not attack-dice damage, so a die a save already blocked gets no roll.",
+    "situation1Average": "3.03",
+    "situation2Average": "3.29"
+  },
+  "distribution": [
+    [
+      "0",
+      "100.00",
+      "16.67",
+      "16.67"
+    ],
+    [
+      "3",
+      "83.33",
+      "86.11",
+      "69.44"
+    ],
+    [
+      "6",
+      "13.89",
+      "88.43",
+      "2.31"
+    ],
+    [
+      "7",
+      "11.57",
+      "100.00",
+      "11.57"
+    ]
+  ],
+  "rules": {
+    "heading": "Kill Team 2024 Combat Rules",
+    "excerpt": "NG); on any 6, ignore that dice's damage entirely (at most one dice per action)\nFeel No Pain (if any): roll one die per surviving hit; each roll at/above the threshold reduces that hit's damage by 1\nDefender Abilities\nObscured\n\nWhen the defender is obscured from the attacker:\n\nAll attacker crits are retained as normal successes instead\nCrit-triggered abilities cannot trigger (Rending, Punishing blocked)\nOne attacker success is discarded at the end\nJust a Scratch (Crits)\n\nCancel one attack die just before damage is resolved, before saves:\n\nChooses the die that saves the most",
+    "hasNewSentence": true,
+    "hasOldSentence": false
+  }
+}
