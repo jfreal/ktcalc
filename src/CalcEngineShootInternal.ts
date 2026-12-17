@@ -190,6 +190,13 @@ export function calcDamage(
   normSaves: number,
 ): DamageResult {
   const mwxDamage = critHits * attacker.mwx;
+  // Sturdy is collected with the defence dice, so Piercing Crits (defenceDiceFor) and
+  // Devastating (mwxDamage) already saw these crits. Saves and the die's own damage treat
+  // them as normals: one normal save blocks one, for normDmg.
+  if (defender.has(Ability.Sturdy) && critHits > 0) {
+    normHits += critHits;
+    critHits = 0;
+  }
   const resolve = (crits: number, norms: number) =>
     calcDamageAfterJas(attacker, defender, mwxDamage, crits, norms, critSaves, normSaves);
 

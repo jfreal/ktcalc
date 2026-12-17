@@ -1,6 +1,13 @@
 import Model from 'src/Model';
 import Ability from 'src/Ability';
+import { calcFinalDiceProbsForAttacker } from 'src/CalcEngineCommon';
 import { calcDmgProbs } from 'src/CalcEngineShoot';
+import {
+  calcDamage,
+  calcDefenderFinalDiceStuff,
+  defenceDiceFor,
+  hitScorerForDefender,
+} from 'src/CalcEngineShootInternal';
 import factionData from 'src/matchup/data/factions.json';
 import abilityData from 'src/matchup/data/abilities.json';
 import { fieldedTeams } from 'src/matchup/FieldedTeams';
@@ -122,19 +129,63 @@ describe('scoreShot', () => {
     expect([atk.normDmg, atk.critDmg]).toEqual([2, 3]);
   });
 
-  it('Sturdy turns every crit into a normal hit', () => {
-    const lethal = parseWeapon(weapon({ rules: ['Lethal 5+', 'Rending'] }));
-    const [atk] = buildShootModels(lethal, target, [registry.defender.sturdy], false);
-    expect(atk.lethal).toBe(7);
-    expect(atk.abilities.has(Ability.Rending)).toBe(false);
+  it('Sturdy keeps Piercing Crits and Devastating, then saves the crit as a normal', () => {
+    // One retained crit, Piercing Crits 1, Devastating 2, into three 4+ dice.
+    // The crit already discarded a defence die and dealt its 2; the die itself saves as a normal.
+    const gun = parseWeapon(weapon({
+      atk: 2,
+      hit: 4,
+      normal_dmg: 4,
+      crit_dmg: 7,
+      rules: ['Lethal 5+', 'Piercing Crits 1', 'Devastating 2', 'Punishing', 'Rending'],
+    }));
+    const [atk, def] = buildShootModels(gun, { save: 4, wounds: 12 }, [registry.defender.sturdy], false);
+    expect(atk.lethal).toBe(5);
+    expect(atk.px).toBe(1);
+    expect(atk.mwx).toBe(2);
+    expect(atk.abilities.has(Ability.Punishing)).toBe(true);
+    expect(atk.abilities.has(Ability.Rending)).toBe(true);
+    expect(def.has(Ability.Sturdy)).toBe(true);
+
+    const defence = calcDefenderFinalDiceStuff(def, atk);
+    expect(Math.max(...defenceDiceFor(defence, 1).map(d => d.successes()))).toBe(2);
+    expect(Math.max(...defenceDiceFor(defence, 0).map(d => d.successes()))).toBe(3);
+
+    // The other die fails. Punishing still retains it, because the crit was real when dice were kept.
+    atk.autoCrits = 1;
+    atk.diceStat = 7;
+    const retained = calcFinalDiceProbsForAttacker(atk, def, hitScorerForDefender(atk, def));
+    expect(retained.map(r => [r.crits, r.norms, r.prob])).toEqual([[1, 1, 1]]);
+
+    const saved = calcDamage(atk, def, 1, 0, 0, 1);
+    expect(saved.damage).toBe(2);
+    // Devastating is not attack-dice damage, so the saved die gets no Feel No Pain roll.
+    expect(saved.numHits).toBe(0);
+    const through = calcDamage(atk, def, 1, 0, 0, 0);
+    expect(through.damage).toBe(2 + atk.normDmg);
+    expect(through.numHits).toBe(1);
   });
 
-  it('Sturdy also stops a Grudge token turning a normal hit into a crit', () => {
+  it('Severe still deals Devastating, then Sturdy counts that crit as a normal', () => {
+    const gun = parseWeapon(weapon({
+      atk: 1,
+      hit: 2,
+      normal_dmg: 4,
+      crit_dmg: 8,
+      rules: ['Severe', 'Devastating 2'],
+    }));
+    const [atk, def] = buildShootModels(gun, target, [registry.defender.sturdy], false);
+    atk.diceStat = 1;
+    def.numDice = 0;
+    expect(calcDmgProbs(atk, def).get(6)).toBeCloseTo(1, 10);
+  });
+
+  it('Sturdy saves a Grudge crit as a normal hit', () => {
     const grudged = applyAttackerEffect(parseWeapon(weapon()), registry.attacker.grudge_token);
     expect(grudged.normsToCrits).toBe(1);
     const [atk, def] = buildShootModels(grudged, target, [registry.defender.sturdy], false);
-    expect(atk.normsToCrits).toBe(0);
-    // with no crits possible, the only damage values are multiples of the normal damage (3)
+    expect(atk.normsToCrits).toBe(1);
+    // the promoted crit still deals normal damage (3); this gun has no Devastating
     for (const [dmg, prob] of calcDmgProbs(atk, def)) {
       if (prob > 0) expect(dmg % 3).toBe(0);
     }
