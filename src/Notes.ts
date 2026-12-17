@@ -173,7 +173,7 @@ export const NicheAbility = new Note(
 );
 export const Duelist = new Note(
   `Duelist/PreParry`,
-  `Do one parry before usual dice resolution.`,
+  `Spends one success to parry before the alternating sequence. Skipped when a normal parry would cancel nothing (no crit of your own, and the opponent has no normal or has Brutal).`,
 );
 export const HalfDamageFirstStrike = new Note(
   `Half Dmg 1st Strike`,
