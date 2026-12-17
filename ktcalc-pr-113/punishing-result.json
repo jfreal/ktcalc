@@ -1,0 +1,36 @@
+{
+  "feature": "defender-punishing-hover",
+  "url": "http://127.0.0.1:4173/",
+  "beforeAdvanced": {
+    "h1": "Kill Team 2024 Shooting Calculator",
+    "defenderPunishingMounted": false,
+    "defenderPunishingVisible": false,
+    "attackerPunishingTitle": "Retain a failed hit as a normal hit if you had at least one critical hit; Necron equipment Starfire Core, Kommando strategic ploy \"Dakka! Dakka! Dakka!\", Hive Fleet equipment Toxin Sacs, Corsair Voidscarred strategic ploy Outcasts. That die has now been retained, so Rending and NormsToCrits cannot promote it. Punishing is optional (\"you can retain\"), so the calculator declines it when taking it deals less damage. On a shoot that comparison is expected damage after the defender's saves, cover, and Piercing, not the raw dice total. The shoot score includes saves, cover, and Piercing, and does not include Feel No Pain or Saintly Relics."
+  },
+  "defenderHover": {
+    "label": "Punishing⚙️",
+    "title": "Retain a failed save as a normal save if you had at least one critical save. That retained norm still cannot be promoted by Rending or NormsToCrits. On defence this is not an expected-damage comparison: a critical save counts as two normal saves."
+  },
+  "notes": {
+    "count": 2,
+    "blocks": [
+      {
+        "name": "Punishing",
+        "description": "Retain a failed hit as a normal hit if you had at least one critical hit; Necron equipment Starfire Core, Kommando strategic ploy \"Dakka! Dakka! Dakka!\", Hive Fleet equipment Toxin Sacs, Corsair Voidscarred strategic ploy Outcasts. That die has now been retained, so Rending and NormsToCrits cannot promote it. Punishing is optional (\"you can retain\"), so the calculator declines it when taking it deals less damage. On a shoot that comparison is expected damage after the defender's saves, cover, and Piercing, not the raw dice total. The shoot score includes saves, cover, and Piercing, and does not include Feel No Pain or Saintly Relics."
+      },
+      {
+        "name": "Punishing",
+        "description": "Retain a failed save as a normal save if you had at least one critical save. That retained norm still cannot be promoted by Rending or NormsToCrits. On defence this is not an expected-damage comparison: a critical save counts as two normal saves."
+      }
+    ]
+  },
+  "fightHover": {
+    "title": "Retain a failed hit as a normal hit if you had at least one critical hit; Necron equipment Starfire Core, Kommando strategic ploy \"Dakka! Dakka! Dakka!\", Hive Fleet equipment Toxin Sacs, Corsair Voidscarred strategic ploy Outcasts. That die has now been retained, so Rending and NormsToCrits cannot promote it. Punishing is optional (\"you can retain\"), so the calculator declines it when taking it deals less damage. On a shoot that comparison is expected damage after the defender's saves, cover, and Piercing, not the raw dice total. The shoot score includes saves, cover, and Piercing, and does not include Feel No Pain or Saintly Relics."
+  },
+  "hiddenUntilAdvanced": true,
+  "defenderOk": true,
+  "attackerOk": true,
+  "notesOk": true,
+  "fightOk": true,
+  "pass": true
+}

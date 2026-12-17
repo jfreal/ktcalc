@@ -1,0 +1,43 @@
+verify-ktcalc PR 113 — defender Punishing hover
+
+PASS
+
+Unit tests
+  command: CI=true npm run testq -- --watchAll=false
+  result: Test Suites: 3 skipped, 41 passed, 41 of 44 total
+          Tests: 4 skipped, 685 passed, 689 total
+          Snapshots: 0 total
+          exit 0
+  skipped suites: opt-in sweeps (not run by testq's default set)
+
+  command: npm run lint
+  result: exit 0
+
+Reproduction before the fix
+  command: CI=true npm run testq -- --testPathPattern=PunishingScoreLimitation --watchAll=false
+  result: 1 failed, 2 passed, 3 total
+          The defender Punishing hover was the attacker note, including
+          "expected damage after the defender's saves, cover, and Piercing".
+
+UI
+  command: .cursor/skills/verify-ktcalc/scripts/launch.sh
+  result: verify-ktcalc: ready at http://127.0.0.1:4173/
+
+  command: .cursor/skills/verify-ktcalc/scripts/doctor.sh
+  result: instance is worth driving
+
+  command: .cursor/skills/verify-ktcalc/scripts/drive-shoot.mjs
+  result: verify-ktcalc drive-shoot: PASS
+          Situation 1 Attacks 4 -> 5, Average Damage 3.29 -> 5.04
+          Situation 2 Average Damage stayed 3.29
+
+  Defender Punishing hover and Shoot Notes (Situation 1, then /fight/):
+    Punishing was absent until the defender Advanced checkbox was ticked.
+    Defender label title: "Retain a failed save as a normal save if you had at
+    least one critical save. That retained norm still cannot be promoted by
+    Rending or NormsToCrits. On defence this is not an expected-damage
+    comparison: a critical save counts as two normal saves."
+    Attacker Punishing checkbox still describes expected damage after the
+    defender's saves. Shoot Notes shows both Punishing entries. Fighter A
+    Punishing (advanced) still uses the attacker wording.
+    result: verify-ktcalc defender-punishing-hover: PASS
