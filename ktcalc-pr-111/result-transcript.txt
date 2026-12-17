@@ -1,0 +1,32 @@
+PASS
+
+Unit tests (wording):
+CI=true npm test -- --watchAll=false --watch=false src/FightRulesDuelist.test.ts src/HalfDamageFirstStrikeNote.test.ts
+Test Suites: 2 passed, 2 total
+Tests: 8 passed, 8 total
+Snapshots: 0 total
+Failed: 0
+Skipped: 0
+
+Lint:
+npx eslint src/Notes.ts src/HalfDamageFirstStrikeNote.test.ts src/FightRulesDuelist.test.ts
+exit 0
+
+UI (verify-ktcalc, areas this change touches: /rules/fight and the Fight Duelist note):
+.cursor/skills/verify-ktcalc/scripts/launch.sh
+verify-ktcalc: ready at http://127.0.0.1:4173/
+.cursor/skills/verify-ktcalc/scripts/doctor.sh
+verify-ktcalc doctor: instance is worth driving
+
+Drive (Chrome via the skill's browser helper):
+- Open /, h1 Kill Team 2024 Shooting Calculator
+- Click a.AppHeader-help[href="/help"] (How it works). Help h1: How KT Calc works
+- Click Fight rules — how melee is resolved. Heading: Kill Team 2024 Fight (Melee) Resolution
+- Page did not show Could not load this document
+- Paragraph: Duelist spends one success to parry before the alternating sequence. Skipped when a normal parry would cancel nothing (no crit of your own, and the opponent has no normal or has Brutal). "free parry" absent.
+- Click Back to How it works. Help h1 returned.
+- Open /fight/. h1 Kill Team 2024 Fight Calculator, Fight link aria-current=page
+- Before Advanced: #fa-Duelist2021 not visible. Notes panel already shows the spend-one-success sentence. Fighter B Attacks = 4
+- Click #fa-advanced. Duelist/PreParry checkbox appears. title attribute is the spend-one-success sentence. Fighter B Attacks stayed 4.
+
+duelist-result.json pass: true

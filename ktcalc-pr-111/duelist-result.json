@@ -1,0 +1,44 @@
+{
+  "feature": "duelist-parry-wording",
+  "origin": "http://127.0.0.1:4173",
+  "rules": {
+    "heading": "Kill Team 2024 Fight (Melee) Resolution",
+    "status": "",
+    "url": "/rules/fight",
+    "hasSpendsSuccess": true,
+    "hasSkip": true,
+    "hasSkipDetail": true,
+    "callsParryFree": false,
+    "paragraph": "Some abilities act before the alternation begins. Duelist spends one success to parry before the alternating sequence (handleDuelist). That opening parry is skipped when a normal parry would cancel nothing (no crit of your own, and the opponent has no normal or has Brutal)."
+  },
+  "fight": {
+    "beforeAdvanced": {
+      "duelistCheckboxVisible": false,
+      "attacksB": "4",
+      "notesHasSpends": true,
+      "notesCallsFree": false
+    },
+    "afterAdvanced": {
+      "checked": false,
+      "title": "Spends one success to parry before the alternating sequence. Skipped when a normal parry would cancel nothing (no crit of your own, and the opponent has no normal or has Brutal).",
+      "label": "Duelist/PreParry⚙️",
+      "attacksB": "4"
+    },
+    "noteBlock": "Duelist/PreParry\nSpends one success to parry before the alternating sequence. Skipped when a normal parry would cancel nothing (no crit of your own, and the opponent has no normal or has Brutal).",
+    "titleOk": true,
+    "sideEffectOk": true
+  },
+  "pass": true,
+  "shootHeading": "Kill Team 2024 Shooting Calculator",
+  "helpClick": {
+    "x": 525.5546875,
+    "y": 25,
+    "text": "How it works (opens in a new tab)"
+  },
+  "helpHeading": "How KT Calc works",
+  "helpAgain": "How KT Calc works",
+  "fightLink": {
+    "href": "/rules/fight",
+    "text": "Fight rules — how melee is resolvedThe alternating strike/parry sequence, what a parry can cancel, the engine’s strike-vs-parry decision logic, and hand-verifiable scenarios.→"
+  }
+}
