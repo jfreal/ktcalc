@@ -17,22 +17,14 @@ import {
 
 type ScenarioVisitor = (result: DamageResult, currProb: number) => void;
 
-export function calcDmgProbs(
-  attacker: Model,
-  defender: Model,
-  shootOptions: ShootOptions = new ShootOptions(),
-): Map<number, number> // damage to prob
-{
+// Visits every attacker-outcome x defender-save-outcome scenario of one Shoot action exactly once.
+function scenarioWalker(attacker: Model, defender: Model): (visit: ScenarioVisitor) => void {
   const defenderStuff = calcDefenderFinalDiceStuff(defender, attacker);
   const attackerFinalDiceProbs = Common.calcFinalDiceProbsForAttacker(
     attacker, defender, hitScorerForDefender(attacker, defender, defenderStuff));
-  const usesFnp = defender.usesFnp();
-  const usesRelics = defender.usesSaintlyRelics();
   const usesAerialAgility = defender.has(Ability.AerialAgility);
-  const numRounds = shootOptions.numRounds;
 
-  // visit every attacker-outcome x defender-save-outcome scenario exactly once
-  function forEachScenario(visit: ScenarioVisitor): void {
+  return (visit: ScenarioVisitor): void => {
     // Zero-hit outcomes are visited too: the defender still rolls defence dice, and Curse of Rot
     // can deal damage from those dice alone.
     for (const atk of attackerFinalDiceProbs) {
@@ -50,7 +42,19 @@ export function calcDmgProbs(
         }
       }
     }
-  }
+  };
+}
+
+export function calcDmgProbs(
+  attacker: Model,
+  defender: Model,
+  shootOptions: ShootOptions = new ShootOptions(),
+): Map<number, number> // damage to prob
+{
+  const forEachScenario = scenarioWalker(attacker, defender);
+  const usesFnp = defender.usesFnp();
+  const usesRelics = defender.usesSaintlyRelics();
+  const numRounds = shootOptions.numRounds;
 
   // SaintlyRelics across multiple rounds needs the two-dice-per-battle cap, which couples rounds;
   // handle it separately so the cap is enforced exactly rather than ignoring once per round.
@@ -137,6 +141,21 @@ function calcRelicsMultiRoundDmgProbs(
   forEachScenario: (visit: ScenarioVisitor) => void,
 ): Map<number, number>
 {
+  const { off, on0, on1 } = relicRoundDmgProbs(attacker, defender, usesFnp, forEachScenario);
+
+  return Common.calcCappedMultiRoundDamage(on0, on1, off, numRounds, maxRelicIgnoresPerBattle);
+}
+
+// One round against a defender with SaintlyRelics, three ways: relic unspent (off), relic
+// available but no ignore taken (on0), relic available and one ignore taken (on1). on0 and on1
+// keep their 0-damage entries and together sum to 1.
+function relicRoundDmgProbs(
+  attacker: Model,
+  defender: Model,
+  usesFnp: boolean,
+  forEachScenario: (visit: ScenarioVisitor) => void,
+): { off: Map<number, number>; on0: Map<number, number>; on1: Map<number, number> }
+{
   const offHits = new Map<string, number>();
   const on0Hits = new Map<string, number>();
   const on1Hits = new Map<string, number>();
@@ -154,9 +173,24 @@ function calcRelicsMultiRoundDmgProbs(
     }
   });
 
-  const off = finalizeHits(offHits, defender.fnp, usesFnp);
-  const on0 = finalizeHits(on0Hits, defender.fnp, usesFnp);
-  const on1 = finalizeHits(on1Hits, defender.fnp, usesFnp);
+  return {
+    off: finalizeHits(offHits, defender.fnp, usesFnp),
+    on0: finalizeHits(on0Hits, defender.fnp, usesFnp),
+    on1: finalizeHits(on1Hits, defender.fnp, usesFnp),
+  };
+}
 
-  return Common.calcCappedMultiRoundDamage(on0, on1, off, numRounds, maxRelicIgnoresPerBattle);
+// One Shoot action against a defender with SaintlyRelics, split by whether the action spent the
+// relic's ignore: `kept` is the damage where no attack dice was ignored, `ignored` the damage
+// where one was. The two together sum to 1 and add up to calcDmgProbs' answer. A caller that
+// tracks the relic's caps needs both from one roll: the damage alone does not say whether an
+// ignore was spent.
+export function calcRelicSplitDmgProbs(
+  attacker: Model,
+  defender: Model,
+): { kept: Map<number, number>; ignored: Map<number, number> }
+{
+  const { on0, on1 } = relicRoundDmgProbs(
+    attacker, defender, defender.usesFnp(), scenarioWalker(attacker, defender));
+  return { kept: on0, ignored: on1 };
 }

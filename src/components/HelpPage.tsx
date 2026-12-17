@@ -42,6 +42,13 @@ export const notes: DocLink[] = [
       + 'separated from general team strength.',
   },
   {
+    title: 'Vespid Stingwings vs Celestian Insidiants: the shootout',
+    href: '/matchups/vespid-stingwings-vs-celestian-insidiants',
+    blurb:
+      'Two teams trading shots for four turning points, at five levels of buffs: bare guns, team rules, the '
+      + 'Oversight Drone, ploys, and everything at once. A live calculator lets you set every switch yourself.',
+  },
+  {
     title: 'Comparing weapons by power level',
     href: '/rules/weapon-balance',
     blurb:
