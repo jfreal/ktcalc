@@ -4,7 +4,8 @@
 //
 // The published levels are presets of these switches; each level adds to the one before:
 //   guns  - the weapons as printed, nothing else
-//   rules - every rule that costs no command points and needs no positioning
+//   rules - every rule that costs no command points and needs no positioning (the Vespids are
+//           taken to move or fly before each shot, which Neutron Charge and Airborne Predators need)
 //   drone - the Oversight Drone's Aerial Guidance on every Vespid shot (each shooter within 6" of
 //           the drone, each target in the drone's sight)
 //   ploys - the ploys about two command points a turning point pay for

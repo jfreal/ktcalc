@@ -77,9 +77,9 @@ export const shootoutLevelText: ShootoutLevelText[] = [
   {
     id: 'rules',
     title: 'Team rules',
-    adds: 'Every rule that costs no command points and needs no positioning.',
+    adds: 'Every rule that costs no command points and needs no positioning, beyond the Vespids moving or flying before they shoot.',
     vespids: [
-      'Neutron Charge: Piercing 1 on neutron weapons.',
+      'Neutron Charge: Piercing 1 on neutron weapons. It needs the bearer to have moved or flown first, and every Vespid is taken to have done so.',
       'Communion: D3 points each turning point, one more while the Oversight Drone is alive. Without a point a Vespid may only shoot the closest enemy. A second point rerolls one attack dice.',
       'Communion Helm: the Strain Leader spends one point for free in each activation.',
       'Warrior Instincts: Accurate 1 for a Warrior that spends no point on the reroll.',
@@ -88,7 +88,7 @@ export const shootoutLevelText: ShootoutLevelText[] = [
     insidiants: [
       'Inspiration: an operative that kills a Vespid becomes INSPIRING for the rest of the battle. Its weapons have Severe.',
       'Inspired Strikes: +1 Critical Dmg for an INSPIRING Warrior.',
-      'Spiritual Mentor: the Superior makes one more operative INSPIRING each turning point.',
+      'Spiritual Mentor: when the Superior activates, it makes one more operative INSPIRING for the turning point, before it shoots.',
       'Inspirational Pyre: a Cremator that wounds without killing makes one more operative INSPIRING, once a turning point.',
       'Holy Example: an INSPIRING Superior shoots with Ceaseless (Fervent Hate, free for itself).',
       'Saintly Relics: a 6 ignores one attack dice, rolled on one D6, or two for an INSPIRING target. One dice a turning point, two a battle.',
@@ -106,7 +106,7 @@ export const shootoutLevelText: ShootoutLevelText[] = [
     title: 'Plus ploys',
     adds: 'The strategy ploys that about two command points a turning point pay for.',
     vespids: [
-      'Airborne Predators: Balanced. (The Strain Leader’s Commune rule makes one strategy ploy free.)',
+      'Airborne Predators: Balanced. It needs the bearer to have moved in the same activation, and every Vespid is taken to have done so. (The Strain Leader’s Commune rule makes one strategy ploy free.)',
       'Aerial Agility: a 5+ ignores one normal hit in each Shoot action. It only works against a shooter that moved in the same activation.',
     ],
     insidiants: [

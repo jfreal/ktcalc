@@ -254,6 +254,17 @@ describe(runShootout.name, () => {
       expect(last(runShootout(everyone, enemy, quick).a.kills)).toBeGreaterThan(last(mentoredResult.a.kills));
     });
 
+    it('comes from the mentor when it activates, not at the start of the turning point', () => {
+      // An unarmed mentor activates after every shooter, so in a one-turning-point battle its
+      // inspiration comes too late for any shot. Granted at the start of the turning point, it
+      // would have helped.
+      const leader: ShootoutOperative = { ...unarmed(1), name: 'leader' };
+      const once = { ...quick, turningPoints: 1 };
+      const plain = runShootout(team('a', shooters, leader), enemy, once);
+      const mentored: ShootoutTeam = { ...team('a', shooters, leader), inspiration: { mentor: 'leader' } };
+      expect(runShootout(mentored, enemy, once)).toEqual(plain);
+    });
+
     it('comes from a kindling weapon that wounds without killing', () => {
       const tough = team('enemy', unarmed(8, 30));
       const kindler: ShootoutOperative = {

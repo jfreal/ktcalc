@@ -79,7 +79,7 @@ export type ShootoutTeam = {
   marks?: number; // enemy operatives marked at the start of each turning point
   inspiration?: {
     onKillOfWounds?: number; // killing an operative with at least this Wounds stat inspires the killer
-    mentor?: string; // while alive, this operative inspires one friendly operative each turning point
+    mentor?: string; // when it activates, this operative inspires one friendly operative (once a turning point)
     startChance?: number; // chance each operative starts the battle inspired (1: the whole team)
   };
   supportChance?: number; // share of its shots a living support operative's buff reaches (default: all)
@@ -723,6 +723,9 @@ export function prepareShootout(
       if (dmg >= side.wounds[shooter]) kill(side, shooter);
       else side.wounds[shooter] -= dmg;
     }
+    // Spiritual Mentor is an action: the mentor inspires one friendly operative when it activates,
+    // before its own shot, so a mentor killed before its activation inspires nobody that turning point
+    if (side.op[shooter] === side.mentorOp && side.wounds[shooter] > 0) inspireOne(side, shooter);
     if (target >= 0 && side.wounds[shooter] > 0) {
       const option = bestShot(side, shooter, other, target, targetWeight(other, target), price);
       if (option) shoot(side, shooter, other, target, option);
@@ -739,9 +742,6 @@ export function prepareShootout(
         const index = side.team.operatives.findIndex(o => o.name === name);
         return index >= 0 && side.aliveByOp[index] > 0;
       });
-    }
-    if (side.mentorOp >= 0 && side.aliveByOp[side.mentorOp] > 0) {
-      inspireOne(side, side.op.findIndex((o, m) => o === side.mentorOp && side.wounds[m] > 0));
     }
     // marks go on the enemy shooters closest to dying: the ones this team is about to shoot
     side.marked.fill(false);

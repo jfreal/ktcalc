@@ -236,12 +236,13 @@ const ShootoutPage: React.FC = () => {
                 {stillRun && (
                   <li>
                     <strong>Insidiants that stand still.</strong> Aerial Agility needs the shooter to have moved.
-                    With it off, the Vespids end ahead {pct(stillRun.a.ahead)} of the time,
+                    Only the Insidiants stand still here; the Vespids still move before they shoot. With it off, the Vespids end ahead {pct(stillRun.a.ahead)} of the time,
                     not {pct(headline.a.ahead)}.
                   </li>
                 )}
                 <li>
-                  <strong>Nobody choosing targets.</strong> {listLabel(data.vespidLists, level.runs[0].vespids)}{' '}
+                  <strong>Nobody choosing targets.</strong> This compares one fixed pairing, not the best lists above:{' '}
+                  {listLabel(data.vespidLists, level.runs[0].vespids)}{' '}
                   against {listLabel(data.insidiantLists, level.runs[0].insidiants).toLowerCase()}: with every shot
                   aimed at a random enemy, the Vespids end ahead {pct(level.random.a.ahead)} of the time,
                   not {pct(level.runs[0].a.ahead)}. Focused fire helps the Insidiants more.
@@ -260,7 +261,9 @@ const ShootoutPage: React.FC = () => {
           <h2 id="methodology">What this is, and what it is not</h2>
           <ul className="Matchup-notes">
             <li>
-              It measures shooting only. Nobody moves, charges, fights or scores objectives. On the{' '}
+              It measures shooting only. Nobody charges, fights or scores objectives, and nobody moves into or out
+              of range. The Vespids are taken to move or fly before each shot, which Neutron Charge and Airborne
+              Predators need; the Insidiants are taken to move before they shoot only where Aerial Agility is on. On the{' '}
               <Link to="/matchups#real-results">team matchups page</Link>, shooting scores track kill points in
               real games but not wins.
             </li>
