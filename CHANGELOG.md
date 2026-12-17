@@ -1,5 +1,9 @@
 # Changelog
 
+## December 2026 - Feel No Pain does not roll for Devastating a save already blocked
+
+- Devastating is not damage from an attack dice. A critical save that blocks the die still leaves the Devastating damage, and Feel No Pain no longer shaves that leftover. A crit that lands with Critical Dmg of at least 1 still gets one roll, which subtracts 1 from that die (Critical Dmg plus Devastating). Saintly Relics still ignore only the attack damage; the Devastating that remains does not keep a Feel No Pain roll.
+
 ## November 2026 - Purity Seal and Indomitus match the published two-fail trigger
 
 - The January 2026 Angels of Death PDF (same wording in April 2025) says both **Purity Seals** and **Indomitus** fire "if you roll two or more fails". The calculator already did that. The hovers no longer claim the official rule is two unmodified 1s, or that the benefit is slightly overstated.
