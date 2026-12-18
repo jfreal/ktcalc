@@ -25,9 +25,9 @@ const DOC_SEO: Record<string, { title: string; description: string; path: string
     path: '/rules/fight/',
   },
   'WEAPON_RULES.md': {
-    title: 'Kill Team 2024 Weapon Rules Reference | ktcalc',
+    title: 'Kill Team 2024 Weapon Rules: Lethal, Piercing & More',
     description:
-      'Every Kill Team 2024 weapon rule ktcalc supports: Accurate, Balanced, Brutal, Ceaseless, Devastating, Lethal, Piercing, Relentless, Rending and more.',
+      'What each Kill Team 2024 weapon rule does, from Lethal and Piercing to Devastating, Rending and Shock, plus a quick reference table of the common rules.',
     path: '/rules/weapon/',
   },
   'COVER_SAVES.md': {
