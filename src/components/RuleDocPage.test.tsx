@@ -68,6 +68,25 @@ describe('RuleDocPage', () => {
     );
   });
 
+  // /rules/weapon/ is a search landing page (Search Console ticket, Dec 2026):
+  // lead with the topic and keep the title and description inside the lengths
+  // a results page shows.
+  it('gives /rules/weapon/ a search-sized title and description', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: () => Promise.resolve('# Kill Team 2024 Weapon Rules'),
+    }) as unknown as typeof fetch;
+
+    renderDoc('WEAPON_RULES.md');
+    await screen.findByTestId('md');
+    const description = document.querySelector('meta[name="description"]')?.getAttribute('content') ?? '';
+    expect(document.title).toBe('Kill Team 2024 Weapon Rules: Lethal, Piercing & More');
+    expect(document.title.length).toBeLessThan(60);
+    expect(description.startsWith('What each Kill Team 2024 weapon rule does')).toBe(true);
+    expect(description.length).toBeLessThan(155);
+  });
+
   it('shows an error message when the fetch fails', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: false,
