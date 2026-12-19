@@ -20,8 +20,10 @@ import {
   attackerModel,
   buildFieldedTeam,
   buildShootModels,
+  effectAppliesToOperative,
   operativeWeapons,
   parseWeapon,
+  resolveEffect,
   scoreShot,
 } from 'src/matchup/Matchup';
 
@@ -234,6 +236,39 @@ describe('scoreShot', () => {
     // an every-turn protection (Just a Scratch on normals, no once-per-battle note) applies to both shots
     expect(scoreShot(bolter, target, [registry.defender.just_a_scratch]).kill2)
       .toBeLessThanOrEqual(score.kill2);
+  });
+
+  it('All is Dust sets one normal hit to 1, not every normal to -1', () => {
+    const rubric = { save: 2, wounds: 14 };
+    const dust = [registry.defender.all_is_dust];
+    expect(resolveEffect(registry.defender.all_is_dust).type).toBe('all_is_dust');
+
+    const three = parseWeapon(weapon({ atk: 3, hit: 2, normal_dmg: 3, crit_dmg: 4, rules: ['Piercing 3'] }));
+    const [atk3, def3] = buildShootModels(three, rubric, dust, false);
+    expect([atk3.normDmg, atk3.critDmg]).toEqual([3, 4]);
+    expect(def3.has(Ability.AllIsDust)).toBe(true);
+    // Piercing 3 strips the saves. Printed: two hits of 3 and one hit of 1.
+    expect(calcDmgProbs(atk3.withAlwaysNorm(), def3).get(7)).toBeCloseTo(1, 10);
+
+    const one = parseWeapon(weapon({ atk: 1, hit: 2, normal_dmg: 3, crit_dmg: 4, rules: ['Piercing 3'] }));
+    const [atk1, def1] = buildShootModels(one, rubric, dust, false);
+    expect(calcDmgProbs(atk1.withAlwaysNorm(), def1).get(1)).toBeCloseTo(1, 10);
+
+    const crits = parseWeapon(weapon({
+      atk: 2, hit: 2, normal_dmg: 3, crit_dmg: 4, rules: ['Piercing 3', 'Lethal 2+'],
+    }));
+    const [atkC, defC] = buildShootModels(crits, rubric, dust, false);
+    expect(calcDmgProbs(atkC.withAlwaysCrit(), defC).get(8)).toBeCloseTo(1, 10);
+
+    const boltgun = parseWeapon(weapon({ name: 'Boltgun' }));
+    expect(scoreShot(boltgun, rubric, dust).dmgShare).toBeLessThan(scoreShot(boltgun, rubric).dmgShare);
+  });
+
+  it('All is Dust applies only to Rubric Marines', () => {
+    const dust = registry.defender.all_is_dust;
+    expect(effectAppliesToOperative(dust, 'wc-rubric-warrior')).toBe(true);
+    expect(effectAppliesToOperative(dust, 'wc-sorcerer-destiny')).toBe(false);
+    expect(effectAppliesToOperative(dust, 'wc-tzaangor-warrior')).toBe(false);
   });
 
   it('scores Vespid Aerial Agility as a 5+ ignore of one normal, not a guaranteed cancel', () => {
