@@ -1,0 +1,12 @@
+Verify: PASS
+
+Commands:
+- `CI=true npx react-scripts test --watchAll=false --watch=false --testPathPattern=src/githubActionsWorkflow.test.ts` against unfixed `main` workflow — FAIL. Expected action major >= 5, received 4.
+- `CI=true npx react-scripts test --watchAll=false --watch=false --testPathPattern=src/githubActionsWorkflow.test.ts` after the bump — PASS. Tests: 2 passed, 2 total.
+- `npm run testq` — Test Suites: 3 skipped, 48 passed, 48 of 51 total. Tests: 5 skipped, 801 passed, 806 total. Exit 0.
+- `npm run lint` — exit 0.
+- `.cursor/skills/verify-ktcalc/scripts/launch.sh` — ready at http://127.0.0.1:4173/
+- `.cursor/skills/verify-ktcalc/scripts/doctor.sh` — instance is worth driving
+- `node .cursor/skills/verify-ktcalc/scripts/drive-shoot.mjs` — PASS. Situation 1 Attacks 4 → 5, Average Damage 3.29 → 5.04. Situation 2 Average Damage stayed 3.29.
+
+The workflow pin is not a calculator control. drive-shoot checks that a normal shot still updates Situation 1 and leaves Situation 2 alone. The Node 24 action-major pin is covered by `src/githubActionsWorkflow.test.ts`.
