@@ -1,0 +1,39 @@
+PR: https://github.com/jfreal/ktcalc/pull/121
+Branch: cursor/curse-ones-balanced-ebbb
+Result: PASS
+
+CI=true npm run testq
+Test Suites: 3 skipped, 47 passed, 47 of 50 total
+Tests: 5 skipped, 803 passed, 808 total
+Exit: 0
+
+npm run lint
+Exit: 0
+
+.cursor/skills/verify-ktcalc/scripts/launch.sh
+verify-ktcalc: ready at http://127.0.0.1:4173/
+
+.cursor/skills/verify-ktcalc/scripts/doctor.sh
+verify-ktcalc doctor: instance is worth driving
+
+node .cursor/skills/verify-ktcalc/scripts/drive-shoot.mjs
+verify-ktcalc drive-shoot: PASS
+Situation 1 Attacks 4 -> 5
+Situation 1 Average Damage 3.29 -> 5.04
+Situation 2 Average Damage stayed 3.29
+
+Curse of Rot + BothOnesAndBalanced on the real UI
+Shoot defaults: S1 Average Damage 3.29, S2 3.29, Attacks 4
+Shoot after Curse of Rot on S1 attacker and BothOnesAndBalanced on S1 defender:
+  S1 Average Damage 3.29 -> 3.46
+  S2 Average Damage stayed 3.29
+  Curse checked=true defender Reroll=BothOnesAndBalanced
+Fight defaults: A AvgRemainingWounds 3.61, B 3.57
+Fight after BothOnesAndBalanced on A and Curse of Rot on B:
+  A AvgRemainingWounds 3.61 -> 3.15
+  B AvgRemainingWounds 3.57 -> 3.17
+  Curse checked=true A Reroll=BothOnesAndBalanced
+
+Engine check (3 dice, BS 3+, BothOnesAndBalanced, Curse of Rot):
+  before fix: expected crits/norms 0.669 / 1.434
+  after fix:  expected crits/norms 0.654 / 1.461, matching brute force

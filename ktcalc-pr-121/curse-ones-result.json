@@ -1,0 +1,28 @@
+{
+  "pass": true,
+  "shoot": {
+    "before": {
+      "s1": "3.29",
+      "s2": "3.29",
+      "attacks": "4"
+    },
+    "after": {
+      "s1": "3.46",
+      "s2": "3.29",
+      "curseChecked": true,
+      "reroll": "BothOnesAndBalanced"
+    }
+  },
+  "fight": {
+    "before": {
+      "a": "3.61",
+      "b": "3.57"
+    },
+    "after": {
+      "a": "3.15",
+      "b": "3.17",
+      "curseChecked": true,
+      "reroll": "BothOnesAndBalanced"
+    }
+  }
+}
