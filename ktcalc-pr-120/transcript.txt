@@ -1,0 +1,71 @@
+CQ verify transcript — missing rules markdown SPA fallback
+branch: cursor/rules-missing-md-spa-970a 873a975
+date: 2026-12-19T09:33:45Z
+
+== npm run testq ==
+Test Suites: 3 skipped, 47 passed, 47 of 50 total
+Tests:       5 skipped, 803 passed, 808 total
+
+== npm run lint ==
+exit 0
+
+== copy-rules happy path ==
+
+> ktcalc@0.1.0 copy-rules
+> node scripts/copy-rules.js
+
+copy-rules: copied 6/6 file(s) to public/rules/
+
+== local GET /rules/COMBAT_RULES.md ==
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Methods: *
+Access-Control-Allow-Headers: *
+Accept-Ranges: bytes
+Cache-Control: public, max-age=0
+Last-Modified: Sat, 19 Dec 2026 09:33:46 GMT
+ETag: W/"1d46-1a28da674b8"
+Content-Type: text/markdown; charset=UTF-8
+Content-Length: 7494
+Vary: Accept-Encoding
+BODY_START: # Kill Team 2024 Combat Rules
+
+## Defens
+
+== local GET /rules/DOES_NOT_EXIST.md (host still SPA-falls-back) ==
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Methods: *
+Access-Control-Allow-Headers: *
+Content-Type: text/html; charset=utf-8
+Accept-Ranges: bytes
+Content-Length: 3297
+ETag: W/"ce1-4QuAja6EXfJtP2rNWD6r68AOZog"
+Vary: Accept-Encoding
+Date: Sat, 19 Dec 2026 09:33:46 GMT
+Connection: keep-alive
+BODY_START: <!DOCTYPE html>
+<html lang="en">
+  <head
+
+== launch/doctor/drive-shoot ==
+launch: ready at http://127.0.0.1:4173/
+doctor: instance is worth driving
+drive-shoot: PASS  Attacks 4 -> 5  Average Damage 3.29 -> 5.04  Situation 2 stayed 3.29
+
+== help and rules drive ==
+help link: {"href":"/help","target":"_blank","text":"How it works (opens in a new tab)"}
+help: {"h1":"How KT Calc works","combatHref":"/rules/combat","combatText":"Combat rules — defense & the shooting save sequenceDefense dice, saves, cover, Feel No Pain, Piercing, and Saintly Relics — how the shoot calculator resolves saves.→"}
+rules-combat: {"h1":"Kill Team 2024 Combat Rules","status":"","hasError":false,"hasHtmlShell":false,"path":"/rules/combat"}
+help-back: {"h1":"How KT Calc works","path":"/help"}
+/rules/fight: {"path":"/rules/fight","h1":"Kill Team 2024 Fight (Melee) Resolution","hasNeedle":true,"hasError":false}
+/rules/weapon: {"path":"/rules/weapon","h1":"Kill Team 2024 Weapon Rules","hasNeedle":true,"hasError":false}
+/rules/cover-saves: {"path":"/rules/cover-saves","h1":"When Not to Take Cover Saves","hasNeedle":true,"hasError":false}
+/rules/weapon-balance: {"path":"/rules/weapon-balance","h1":"Comparing Weapons by Power Level","hasNeedle":true,"hasError":false}
+/rules/retained-vs-modified: {"path":"/rules/retained-vs-modified","h1":"Retained vs Modified Dice","hasNeedle":true,"hasError":false}
+rules-combat-missing: {"path":"/rules/combat/","status":"Could not load this document (Error: HTTP 200).","hasError":true,"hasHtmlShell":false,"hasBody":false,"h1":""}
+rules-combat-restored: {"h1":"Kill Team 2024 Combat Rules","hasError":false}
+fight: {"h1":"Kill Team 2024 Fight Calculator","path":"/fight/","fightCurrent":"page"}
+verify-ktcalc drive-rules: PASS

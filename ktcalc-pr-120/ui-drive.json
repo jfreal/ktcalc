@@ -1,0 +1,16 @@
+{
+  "transcript": [
+    "help link: {\"href\":\"/help\",\"target\":\"_blank\",\"text\":\"How it works (opens in a new tab)\"}",
+    "help: {\"h1\":\"How KT Calc works\",\"combatHref\":\"/rules/combat\",\"combatText\":\"Combat rules — defense & the shooting save sequenceDefense dice, saves, cover, Feel No Pain, Piercing, and Saintly Relics — how the shoot calculator resolves saves.→\"}",
+    "rules-combat: {\"h1\":\"Kill Team 2024 Combat Rules\",\"status\":\"\",\"hasError\":false,\"hasHtmlShell\":false,\"path\":\"/rules/combat\"}",
+    "help-back: {\"h1\":\"How KT Calc works\",\"path\":\"/help\"}",
+    "/rules/fight: {\"path\":\"/rules/fight\",\"h1\":\"Kill Team 2024 Fight (Melee) Resolution\",\"hasNeedle\":true,\"hasError\":false}",
+    "/rules/weapon: {\"path\":\"/rules/weapon\",\"h1\":\"Kill Team 2024 Weapon Rules\",\"hasNeedle\":true,\"hasError\":false}",
+    "/rules/cover-saves: {\"path\":\"/rules/cover-saves\",\"h1\":\"When Not to Take Cover Saves\",\"hasNeedle\":true,\"hasError\":false}",
+    "/rules/weapon-balance: {\"path\":\"/rules/weapon-balance\",\"h1\":\"Comparing Weapons by Power Level\",\"hasNeedle\":true,\"hasError\":false}",
+    "/rules/retained-vs-modified: {\"path\":\"/rules/retained-vs-modified\",\"h1\":\"Retained vs Modified Dice\",\"hasNeedle\":true,\"hasError\":false}",
+    "rules-combat-missing: {\"path\":\"/rules/combat/\",\"status\":\"Could not load this document (Error: HTTP 200).\",\"hasError\":true,\"hasHtmlShell\":false,\"hasBody\":false,\"h1\":\"\"}",
+    "rules-combat-restored: {\"h1\":\"Kill Team 2024 Combat Rules\",\"hasError\":false}",
+    "fight: {\"h1\":\"Kill Team 2024 Fight Calculator\",\"path\":\"/fight/\",\"fightCurrent\":\"page\"}"
+  ]
+}
