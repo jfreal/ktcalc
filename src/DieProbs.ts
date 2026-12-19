@@ -28,7 +28,8 @@ export default class DieProbs {
   // those dice off (one in six, binomially) and use these odds for the dice that did NOT roll a 3.
   // Re-rolls that happen inside the first-roll odds (Ones, Relentless, CritFishRelentless) use a
   // fresh D6, and so does any later Balanced or Ceaseless re-roll (rerollProbs).
-  // RerollOnesPlusBalanced keeps its Balanced step's closed-form 7/6 maths, so it is approximate here.
+  // RerollOnesPlusBalanced leaves these first-roll odds unchanged; CalcEngineCommon then applies
+  // Ones and Balanced with a fresh D6, the same way Balanced and Ceaseless already do.
   public static fromSkillsAfterCurse(critSkill: number, normSkill: number, reroll: Ability): DieProbs {
     const cursedFace = 3;
     const effCritSkill = Math.max(critSkill, normSkill);
@@ -39,7 +40,6 @@ export default class DieProbs {
     const rerolledInFirstRoll = (face: number): boolean => {
       switch (reroll) {
         case Ability.RerollOnes:
-        case Ability.RerollOnesPlusBalanced:
           return face === 1;
         case Ability.Relentless:
           return isFail(face);

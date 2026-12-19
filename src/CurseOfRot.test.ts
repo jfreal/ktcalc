@@ -52,6 +52,24 @@ function bruteForceCursedHits(numDice: number, bs: number, reroll: Ability): Dis
       toReroll = free.flatMap((face, i) => (isFail(face) ? [i] : [])).slice(0, 1);
     } else if (reroll === Ability.DoubleBalanced) {
       toReroll = free.flatMap((face, i) => (isFail(face) ? [i] : [])).slice(0, 2);
+    } else if (reroll === Ability.RerollOnesPlusBalanced) {
+      const onesIdx = free.flatMap((face, i) => (face === 1 ? [i] : []));
+      for (const onesRerolls of allRolls(onesIdx.length)) {
+        const afterOnes = [...free];
+        onesIdx.forEach((index, j) => { afterOnes[index] = onesRerolls[j]; });
+        const onesProb = prob * Math.pow(1 / 6, onesIdx.length);
+        const balancedIdx = afterOnes.findIndex((face, i) => !onesIdx.includes(i) && isFail(face));
+        if (balancedIdx < 0) {
+          tally(afterOnes, onesProb);
+        } else {
+          for (const face of [1, 2, 3, 4, 5, 6]) {
+            const afterBalanced = [...afterOnes];
+            afterBalanced[balancedIdx] = face;
+            tally(afterBalanced, onesProb / 6);
+          }
+        }
+      }
+      continue;
     }
 
     for (const rerolled of allRolls(toReroll.length)) {
@@ -91,6 +109,16 @@ describe(DieProbs.fromSkillsAfterCurse.name, () => {
     expect(probs.rerollProbs.norm).toBeCloseTo(3 / 6, 10);
   });
 
+  it('leaves first-roll odds unchanged for Ones then Balanced', () => {
+    const probs = DieProbs.fromSkillsAfterCurse(6, 3, Ability.RerollOnesPlusBalanced);
+    expect(probs.crit).toBeCloseTo(1 / 5, 10);
+    expect(probs.norm).toBeCloseTo(2 / 5, 10);
+    expect(probs.fail).toBeCloseTo(2 / 5, 10);
+    expect(probs.failFaces).toBe(2);
+    expect(probs.rerollProbs.crit).toBeCloseTo(1 / 6, 10);
+    expect(probs.rerollProbs.norm).toBeCloseTo(3 / 6, 10);
+  });
+
   it('re-rolls fails with a fresh D6 under Relentless', () => {
     const probs = DieProbs.fromSkillsAfterCurse(6, 3, Ability.Relentless);
     expect(probs.crit).toBeCloseTo(1 / 5 + (2 / 5) * (1 / 6), 10);
@@ -109,6 +137,9 @@ describe('Curse of Rot on the attack dice (exact engine vs brute force)', () => 
     [Ability.Balanced, 3],
     [Ability.Balanced, 4],
     [Ability.DoubleBalanced, 4],
+    [Ability.RerollOnesPlusBalanced, 2],
+    [Ability.RerollOnesPlusBalanced, 3],
+    [Ability.RerollOnesPlusBalanced, 4],
   ])('%s at BS %i+', (reroll, bs) => {
     const attacker = new Model(3, bs);
     attacker.reroll = reroll;

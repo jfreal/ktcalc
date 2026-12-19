@@ -279,13 +279,20 @@ export function calcFinalDiceProb(
   else if (reroll === Ability.RerollMostCommonFailPlusBalanced) {
     prob = calcFinalDiceProbRerollMostCommonFailPlusBalanced(dieProbs, crits, norms, fails);
   }
+  else if (reroll === Ability.RerollOnesPlusBalanced && dieProbs.rerollProbs !== dieProbs) {
+    // Curse of Rot: first-roll faces are conditioned on "not a 3", so the 7/6 Balanced
+    // closed form below is the wrong input. Resolve Ones then Balanced from these faces.
+    prob = calcFinalDiceProbRerollOnesPlusBalanced(dieProbs, crits, norms, fails);
+  }
   else {
     prob = calcMultiRollProb(dieProbs, crits, norms, fails);
   }
 
   // Balanced rerolls one fail Ones did not already reroll. When nothing can fail,
   // the formula divides by dieProbs.fail and the NaN rows are dropped (prob > 0).
-  if (reroll === Ability.RerollOnesPlusBalanced && dieProbs.fail > 0) {
+  if (reroll === Ability.RerollOnesPlusBalanced
+    && dieProbs.rerollProbs === dieProbs
+    && dieProbs.fail > 0) {
     const probRollBeforeBalanced = prob;
     // probSingleFailCanNotBeRerolled = (BS - 1) / (7*BS - 13)
     // but, to put it in terms of given RerollOnes fail prob: 1/7 + 1/(42*pFail)
@@ -403,6 +410,82 @@ export function calcFinalDiceProbBalanced(
     }
   }
 
+  return prob;
+}
+
+// Ones rerolls every first-roll 1, then Balanced rerolls one fail that was not a 1.
+// Used when Curse of Rot has already conditioned the first roll (rerollProbs is a fresh D6).
+export function calcFinalDiceProbRerollOnesPlusBalanced(
+  dieProbs: DieProbs,
+  finalCrits: number,
+  finalNorms: number,
+  finalFails: number,
+): number {
+  const numDice = finalCrits + finalNorms + finalFails;
+  const rerollProbs = dieProbs.rerollProbs;
+  // Curse of Rot leaves five equally likely faces, so a first-roll 1 has probability 1/5.
+  // fail / failFaces recovers that when 1 is a fail; on a 1+ stat failFaces is 0.
+  const pOne = dieProbs.failFaces > 0 ? dieProbs.fail / dieProbs.failFaces : 1 / 5;
+
+  let pKeepCrit = dieProbs.crit;
+  let pKeepNorm = dieProbs.norm;
+  let pKeepFail = dieProbs.fail;
+  if (dieProbs.fail > 0) {
+    pKeepFail = Math.max(0, dieProbs.fail - pOne);
+  }
+  else if (dieProbs.crit >= 1 - 1e-12) {
+    pKeepCrit = Math.max(0, dieProbs.crit - pOne);
+  }
+  else {
+    pKeepNorm = Math.max(0, dieProbs.norm - pOne);
+  }
+
+  let prob = 0;
+  for (const ones of upTo(numDice)) {
+    for (const keepCrits of upTo(numDice - ones)) {
+      for (const keepNorms of upTo(numDice - ones - keepCrits)) {
+        const keepFails = numDice - ones - keepCrits - keepNorms;
+        const firstProb = factorial(numDice)
+          / factorial(ones)
+          / factorial(keepCrits)
+          / factorial(keepNorms)
+          / factorial(keepFails)
+          * Math.pow(pOne, ones)
+          * Math.pow(pKeepCrit, keepCrits)
+          * Math.pow(pKeepNorm, keepNorms)
+          * Math.pow(pKeepFail, keepFails);
+        if (firstProb === 0) {
+          continue;
+        }
+
+        for (const rerolledCrits of upTo(ones)) {
+          for (const rerolledNorms of upTo(ones - rerolledCrits)) {
+            const rerolledFails = ones - rerolledCrits - rerolledNorms;
+            const onesProb = calcMultiRollProb(rerollProbs, rerolledCrits, rerolledNorms, rerolledFails);
+            const afterCrits = keepCrits + rerolledCrits;
+            const afterNorms = keepNorms + rerolledNorms;
+            const afterFails = keepFails + rerolledFails;
+            const pathProb = firstProb * onesProb;
+
+            if (keepFails === 0) {
+              if (afterCrits === finalCrits && afterNorms === finalNorms && afterFails === finalFails) {
+                prob += pathProb;
+              }
+            }
+            else if (afterCrits + 1 === finalCrits && afterNorms === finalNorms && afterFails - 1 === finalFails) {
+              prob += pathProb * rerollProbs.crit;
+            }
+            else if (afterCrits === finalCrits && afterNorms + 1 === finalNorms && afterFails - 1 === finalFails) {
+              prob += pathProb * rerollProbs.norm;
+            }
+            else if (afterCrits === finalCrits && afterNorms === finalNorms && afterFails === finalFails) {
+              prob += pathProb * rerollProbs.fail;
+            }
+          }
+        }
+      }
+    }
+  }
   return prob;
 }
 
