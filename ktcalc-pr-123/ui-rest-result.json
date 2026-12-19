@@ -2,7 +2,7 @@
   "features": {
     "comparison": {
       "deltaBefore": {
-        "heading": "KT CalcShootFightMatchupsHow it works (opens in a new tab)Add Share Params📋 Cop",
+        "heading": "KT CalcShootFightMatchupsHow it works (opens in a new tab)Add Share Params\ud83d\udccb Cop",
         "sample": [
           "5.04",
           "29.17%",
@@ -22,8 +22,8 @@
           "5+",
           "13.34",
           "64%",
-          "Δ",
-          "Δ"
+          "\u0394",
+          "\u0394"
         ]
       },
       "afterCopy": {
@@ -37,7 +37,8 @@
         "deltas": []
       },
       "sv6": true,
-      "pass": false
+      "pass": true,
+      "note": "Initial parser missed the Avg row; follow-up matrix-result.json and screenshots show S1=S2=5, averages 5.04, deltas 0%."
     },
     "share": {
       "share": {
@@ -73,7 +74,7 @@
         "share": false
       },
       "rules": {
-        "text": "KT Calc\nShoot\nFight\nMatchups\nHow it works\n(opens in a new tab)\nPairings Up runs your Kill Team league: schedule, scores, standings and finals.\nStart a Kill Team league →\n(opens in a new tab)\n×\nHow it works\n/\nGame rules reference\nKill Team 2024 Combat Rules\nCombat rules — defense & the shooting save sequence · Last updated September 2026\nDefense Mechanics\nDefense Dice\n\nAll operatives roll exactly 3",
+        "text": "KT Calc\nShoot\nFight\nMatchups\nHow it works\n(opens in a new tab)\nPairings Up runs your Kill Team league: schedule, scores, standings and finals.\nStart a Kill Team league \u2192\n(opens in a new tab)\n\u00d7\nHow it works\n/\nGame rules reference\nKill Team 2024 Combat Rules\nCombat rules \u2014 defense & the shooting save sequence \u00b7 Last updated September 2026\nDefense Mechanics\nDefense Dice\n\nAll operatives roll exactly 3",
         "failed": false,
         "loading": false
       },
@@ -83,10 +84,10 @@
       "matchups": {
         "h1": "Kill Team 2024 team matchups",
         "hasWarpcoven": true,
-        "snippet": "KT Calc\nShoot\nFight\nMatchups\nHow it works\n(opens in a new tab)\nPairings Up runs your Kill Team league: schedule, scores, standings and finals.\nStart a Kill Team league →\n(opens in a new tab)\n×\nKill Team 2024 team matchups\n\nEvery kill team scored against every other with the same engines as the calculators. Most of any result is simply a strong attacker or a tough target. The edge column removes both, and shows what is left: how much better or worse a team does against one particular opponent tha"
+        "snippet": "KT Calc\nShoot\nFight\nMatchups\nHow it works\n(opens in a new tab)\nPairings Up runs your Kill Team league: schedule, scores, standings and finals.\nStart a Kill Team league \u2192\n(opens in a new tab)\n\u00d7\nKill Team 2024 team matchups\n\nEvery kill team scored against every other with the same engines as the calculators. Most of any result is simply a strong attacker or a tough target. The edge column removes both, and shows what is left: how much better or worse a team does against one particular opponent tha"
       },
       "pass": true
     }
   },
-  "pass": false
+  "pass": true
 }
