@@ -169,6 +169,13 @@ type LoadState =
   | { status: 'ok'; text: string }
   | { status: 'error'; message: string };
 
+// Missing /rules/*.md is served as the SPA shell with HTTP 200, so r.ok is not
+// enough: accept the body only when it is markdown.
+export function isMarkdownResponse(contentType: string | null, text: string): boolean {
+  if ((contentType || '').toLowerCase().includes('text/markdown')) return true;
+  return !text.trimStart().startsWith('<');
+}
+
 const RuleDocPage: React.FC<RuleDocPageProps> = ({ file }) => {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const { hash } = useLocation();
@@ -179,9 +186,13 @@ const RuleDocPage: React.FC<RuleDocPageProps> = ({ file }) => {
     const controller = new AbortController();
     const url = `${process.env.PUBLIC_URL || ''}/rules/${file}`;
     fetch(url, { signal: controller.signal })
-      .then((r) => {
+      .then(async (r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.text();
+        const text = await r.text();
+        if (!isMarkdownResponse(r.headers.get('content-type'), text)) {
+          throw new Error(`HTTP ${r.status}`);
+        }
+        return text;
       })
       .then((text) => setState({ status: 'ok', text }))
       .catch((e) => {
