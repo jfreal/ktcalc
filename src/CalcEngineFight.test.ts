@@ -425,6 +425,63 @@ describe(calcDieChoice.name + ', common & strike/parry', () => {
   });
 });
 
+describe(calcDieChoice.name + ', strike-vs-parry lookahead keeps the enemy strategy', () => {
+  // 3/4 damage, matching the default weapon, so strike vs parry depends on whether
+  // the enemy actually parries.
+  function dmg34Fighter(
+    crits: number,
+    norms: number,
+    wounds: number,
+    strategy: FightStrategy,
+  ): FighterState {
+    return new FighterState(
+      new Model(crits + norms, 3, 3, 4).setProp('wounds', wounds),
+      crits,
+      norms,
+      strategy,
+    );
+  }
+
+  function woundsAfter(
+    choice: FightChoice,
+    chooser: FighterState,
+    enemy: FighterState,
+  ): { chooser: number, enemy: number } {
+    const ch = chooser.clone();
+    const en = enemy.clone();
+    resolveDieChoice(choice, ch, en);
+    resolveFight(en, ch);
+    return { chooser: ch.currentWounds, enemy: en.currentWounds };
+  }
+
+  it('MaxDmgToEnemy strikes a parrying enemy when that leaves them on fewer wounds', () => {
+    // Chooser: 1 crit, 2 norms, 4 wounds. Enemy: 1 crit, 1 norm, 8 wounds, Parry.
+    // CritParry leaves the enemy on 5; CritStrike leaves them on 4. Overwriting the
+    // enemy with Strike made the lookahead prefer the parry.
+    const chooser = dmg34Fighter(1, 2, 4, FightStrategy.MaxDmgToEnemy);
+    const enemy = dmg34Fighter(1, 1, 8, FightStrategy.Parry);
+
+    expect(woundsAfter(FightChoice.CritParry, chooser, enemy).enemy).toBe(5);
+    expect(woundsAfter(FightChoice.CritStrike, chooser, enemy).enemy).toBe(4);
+    expect(calcDieChoice(chooser, enemy)).toBe(FightChoice.CritStrike);
+
+    resolveFight(chooser, enemy);
+    expect(enemy.currentWounds).toBe(4);
+  });
+
+  it('the same dice still parry a striking enemy, which leaves them lower', () => {
+    const chooser = dmg34Fighter(1, 2, 4, FightStrategy.MaxDmgToEnemy);
+    const enemy = dmg34Fighter(1, 1, 8, FightStrategy.Strike);
+
+    expect(woundsAfter(FightChoice.CritParry, chooser, enemy).enemy).toBe(2);
+    expect(woundsAfter(FightChoice.CritStrike, chooser, enemy).enemy).toBe(4);
+    expect(calcDieChoice(chooser, enemy)).toBe(FightChoice.CritParry);
+
+    resolveFight(chooser, enemy);
+    expect(enemy.currentWounds).toBe(2);
+  });
+});
+
 describe(calcDieChoice.name + ', lethal strike respects damage prevention', () => {
   function scratchMatchup(strategy = FightStrategy.MaxDmgToEnemy) {
     const chooser = new FighterState(
