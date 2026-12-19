@@ -46,6 +46,28 @@ describe('RuleDocPage', () => {
     );
   });
 
+  it('sets the /rules/combat/ title and description from what the page covers', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: () => Promise.resolve('# Combat Rules'),
+    }) as unknown as typeof fetch;
+
+    renderDoc('COMBAT_RULES.md');
+    await screen.findByTestId('md');
+    const description =
+      document.head.querySelector('meta[name="description"]')?.getAttribute('content') ?? '';
+    expect(document.title).toBe('Kill Team 2024 Combat Rules: Defense Dice & Cover | ktcalc');
+    expect(document.title.length).toBeLessThan(60);
+    expect(description).toBe(
+      'Kill Team 2024 combat rules: every operative rolls 3 defense dice. How saves cancel hits, and how cover, Piercing, Obscured and Feel No Pain change it.',
+    );
+    expect(description.length).toBeLessThan(155);
+    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
+      'https://ktcalc.com/rules/combat/',
+    );
+  });
+
   // /rules/weapon/ is a search landing page (Search Console ticket, Dec 2026):
   // lead with the topic and keep the title and description inside the lengths
   // a results page shows.

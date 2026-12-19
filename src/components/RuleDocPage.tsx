@@ -13,9 +13,9 @@ import * as T from 'src/theme';
 // <head> for each /rules/* page matches the document it renders.
 const DOC_SEO: Record<string, { title: string; description: string; path: string }> = {
   'COMBAT_RULES.md': {
-    title: 'Kill Team 2024 Combat Rules: Defense Dice & Saves | ktcalc',
+    title: 'Kill Team 2024 Combat Rules: Defense Dice & Cover | ktcalc',
     description:
-      'ktcalc combat rules for Kill Team 2024: how defense dice, cover, Piercing, Piercing Crits, Feel No Pain and Saintly Relics resolve when you shoot.',
+      'Kill Team 2024 combat rules: every operative rolls 3 defense dice. How saves cancel hits, and how cover, Piercing, Obscured and Feel No Pain change it.',
     path: '/rules/combat/',
   },
   'FIGHT_RULES.md': {
