@@ -1,0 +1,52 @@
+verify-ktcalc doctor: instance is worth driving
+verify-ktcalc drive-shoot: PASS
+--- shoot-result.json ---
+{
+  "feature": "shooting",
+  "url": "http://127.0.0.1:4173/",
+  "before": {
+    "h1": "Kill Team 2024 Shooting Calculator",
+    "situation1Attacks": "4",
+    "situation1AverageDamage": "3.29",
+    "situation2AverageDamage": "3.29"
+  },
+  "after": {
+    "h1": "Kill Team 2024 Shooting Calculator",
+    "situation1Attacks": "5",
+    "situation1AverageDamage": "5.04",
+    "situation2AverageDamage": "3.29"
+  },
+  "attacksStepped": true,
+  "damageChanged": true,
+  "situation2Unchanged": true
+}
+
+--- drive-rest ---
+PASS comparison matrix before copy: S1 Attacks 5 vs S2 Attacks 4, non-zero deltas
+PASS comparison matrix after Copy From Situation 1: S1=S2=5, Average Damage both 5.04, delta cells 0%, Show Sv 6+ added
+PASS share link view=shoot a1 attacks=5 search=?view=shoot&a1=5%3A3%3A3%3A4%3A0%3A0%3A0%3AX%3A0%3A0%3A0%3A0%3A0%3A&d1=3%3A12%3A0%3A0%3A0%3A0%3A0%3A0%3AX%3A%3A0&so1=1&a2=5%3A3%3A3%3A4%3A0%3A0%3A0%3AX%3A0%3A0%3A0%3A0%3A0%3A&d2=3%3A12%3A0%3A0%3A0%3A0%3A0%3A0%3AX%3A%3A0&so2=1
+PASS share reload restored Situation 1 Attacks 5
+PASS fight attacks 4->5 AvgRemainingWounds 3.61->3.95; Fighter B Attacks stayed 4
+PASS help (How KT Calc works) and rules (Kill Team 2024 Combat Rules)
+PASS matchups page loaded Kill Team 2024 team matchups with Warpcoven
+
+All is Dust engine check (unit tests, not UI):
+- always-normal 3 hits of 3, Piercing 3, Rubric: damage 7
+- one such hit: damage 1
+- boltgun vs Rubric with All is Dust dmgShare 0.104 (was 0.126 on main)
+
+Commands:
+  .cursor/skills/verify-ktcalc/scripts/launch.sh
+  .cursor/skills/verify-ktcalc/scripts/doctor.sh
+  .cursor/skills/verify-ktcalc/scripts/drive-shoot.mjs
+  node drive-rest (matrix, share, fight, help, rules, matchups)
+  .cursor/skills/verify-ktcalc/scripts/cleanup.sh
+  CI=true npm run testq
+  npm run lint
+  CI=true MATCHUP_OUT=/tmp/matchup.json npx react-scripts test --watchAll=false --watch=false --testPathPattern MatchupMatrix
+  node scripts/validate-matchups.js /tmp/kt-data.json.gz
+
+Unit tests: CI=true npm run testq
+Test Suites: 3 skipped, 47 passed, 47 of 50 total
+Tests: 5 skipped, 801 passed, 806 total
+Lint: npm run lint — exit 0

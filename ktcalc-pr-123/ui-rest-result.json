@@ -1,0 +1,92 @@
+{
+  "features": {
+    "comparison": {
+      "deltaBefore": {
+        "heading": "KT CalcShootFightMatchupsHow it works (opens in a new tab)Add Share Params📋 Cop",
+        "sample": [
+          "5.04",
+          "29.17%",
+          "5.50%",
+          "3.29",
+          "17.22%",
+          "1.07%",
+          "2+",
+          "6.10",
+          "11%",
+          "3+",
+          "8.33",
+          "26%",
+          "4+",
+          "10.76",
+          "44%",
+          "5+",
+          "13.34",
+          "64%",
+          "Δ",
+          "Δ"
+        ]
+      },
+      "afterCopy": {
+        "s1": "5",
+        "s2": "5",
+        "matrixTitle": true,
+        "showSix": true
+      },
+      "deltaAfter": {
+        "avgText": "SvAvgIncap%",
+        "deltas": []
+      },
+      "sv6": true,
+      "pass": false
+    },
+    "share": {
+      "share": {
+        "search": "?view=shoot&a1=5%3A3%3A3%3A4%3A0%3A0%3A0%3AX%3A0%3A0%3A0%3A0%3A0%3A&d1=3%3A12%3A0%3A0%3A0%3A0%3A0%3A0%3AX%3A%3A0&so1=1&a2=5%3A3%3A3%3A4%3A0%3A0%3A0%3AX%3A0%3A0%3A0%3A0%3A0%3A&d2=3%3A12%3A0%3A0%3A0%3A0%3A0%3A0%3AX%3A%3A0&so2=1",
+        "view": "shoot",
+        "a1": "5:3:3:4:0:0:0:X:0:0:0:0:0:",
+        "attacks": "5",
+        "select": "5"
+      },
+      "afterReload": {
+        "attacks": "5",
+        "search": "?view=shoot&a1=5%3A3%3A3%3A4%3A0%3A0%3A0%3AX%3A0%3A0%3A0%3A0%3A0%3A&d1=3%3A12%3A0%3A0%3A0%3A0%3A0%3A0%3AX%3A%3A0&so1=1&a2=5%3A3%3A3%3A4%3A0%3A0%3A0%3AX%3A0%3A0%3A0%3A0%3A0%3A&d2=3%3A12%3A0%3A0%3A0%3A0%3A0%3A0%3AX%3A%3A0&so2=1"
+      },
+      "pass": true
+    },
+    "fight": {
+      "fightBefore": {
+        "attacks": "4",
+        "avg": "3.61",
+        "hasResults": true
+      },
+      "fightAfter": {
+        "attacks": "5",
+        "fb": "4",
+        "avg": "3.95",
+        "h1": "Kill Team 2024 Fight Calculator"
+      },
+      "pass": true
+    },
+    "help": {
+      "help": {
+        "h1": "How KT Calc works",
+        "share": false
+      },
+      "rules": {
+        "text": "KT Calc\nShoot\nFight\nMatchups\nHow it works\n(opens in a new tab)\nPairings Up runs your Kill Team league: schedule, scores, standings and finals.\nStart a Kill Team league →\n(opens in a new tab)\n×\nHow it works\n/\nGame rules reference\nKill Team 2024 Combat Rules\nCombat rules — defense & the shooting save sequence · Last updated September 2026\nDefense Mechanics\nDefense Dice\n\nAll operatives roll exactly 3",
+        "failed": false,
+        "loading": false
+      },
+      "pass": true
+    },
+    "matchups": {
+      "matchups": {
+        "h1": "Kill Team 2024 team matchups",
+        "hasWarpcoven": true,
+        "snippet": "KT Calc\nShoot\nFight\nMatchups\nHow it works\n(opens in a new tab)\nPairings Up runs your Kill Team league: schedule, scores, standings and finals.\nStart a Kill Team league →\n(opens in a new tab)\n×\nKill Team 2024 team matchups\n\nEvery kill team scored against every other with the same engines as the calculators. Most of any result is simply a strong attacker or a tough target. The edge column removes both, and shows what is left: how much better or worse a team does against one particular opponent tha"
+      },
+      "pass": true
+    }
+  },
+  "pass": false
+}
