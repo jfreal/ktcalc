@@ -286,7 +286,11 @@ function calcDamageAfterJas(
     // Feel No Pain reduces attack-dice damage. Devastating is not that damage, so a
     // die a save already blocked (or a die whose own damage is 0) gets no roll.
     const numHits = (attacker.critDmg > 0 ? critHits : 0) + (attacker.normDmg > 0 ? normHits : 0);
-    const damage = mwxDamage + critHits * attacker.critDmg + normHits * attacker.normDmg;
+    let damage = mwxDamage + critHits * attacker.critDmg + normHits * attacker.normDmg;
+    // All is Dust: one attack die that inflicts Normal Dmg deals 1 instead.
+    if (defender.has(Ability.AllIsDust) && normHits > 0 && attacker.normDmg > 1) {
+      damage -= attacker.normDmg - 1;
+    }
     return { damage, numHits, survivingCritHits: critHits, survivingNormHits: normHits };
   }
 }
