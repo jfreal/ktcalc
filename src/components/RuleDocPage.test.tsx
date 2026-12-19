@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import RuleDocPage, { MarkdownLink, extractToc, splitLastUpdated } from 'src/components/RuleDocPage';
+import RuleDocPage, { MarkdownLink, extractToc, isMarkdownResponse, splitLastUpdated } from 'src/components/RuleDocPage';
 
 // react-markdown / remark-gfm are ESM and are not transformed by CRA's Jest, so
 // stub them. The stub renders the raw children, which is enough to assert the
@@ -30,12 +30,17 @@ describe('RuleDocPage', () => {
     jest.restoreAllMocks();
   });
 
-  it('fetches the doc and passes its content to the renderer', async () => {
-    global.fetch = jest.fn().mockResolvedValue({
+  function markdownResponse(text: string, contentType = 'text/markdown') {
+    return {
       ok: true,
       status: 200,
-      text: () => Promise.resolve('# Combat Rules'),
-    }) as unknown as typeof fetch;
+      headers: { get: (name: string) => (name.toLowerCase() === 'content-type' ? contentType : null) },
+      text: () => Promise.resolve(text),
+    };
+  }
+
+  it('fetches the doc and passes its content to the renderer', async () => {
+    global.fetch = jest.fn().mockResolvedValue(markdownResponse('# Combat Rules')) as unknown as typeof fetch;
 
     renderDoc();
     const md = await screen.findByTestId('md');
@@ -72,11 +77,9 @@ describe('RuleDocPage', () => {
   // lead with the topic and keep the title and description inside the lengths
   // a results page shows.
   it('gives /rules/weapon/ a search-sized title and description', async () => {
-    global.fetch = jest.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      text: () => Promise.resolve('# Kill Team 2024 Weapon Rules'),
-    }) as unknown as typeof fetch;
+    global.fetch = jest.fn().mockResolvedValue(
+      markdownResponse('# Kill Team 2024 Weapon Rules'),
+    ) as unknown as typeof fetch;
 
     renderDoc('WEAPON_RULES.md');
     await screen.findByTestId('md');
@@ -96,6 +99,20 @@ describe('RuleDocPage', () => {
 
     renderDoc('MISSING.md');
     await waitFor(() => expect(screen.getByText(/Could not load this document/i)).toBeTruthy());
+  });
+
+  // Hosts with SPA fallback answer a missing /rules/*.md with index.html and 200.
+  it('shows an error message when a 200 response is the HTML shell', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: { get: (name: string) => (name.toLowerCase() === 'content-type' ? 'text/html' : null) },
+      text: () => Promise.resolve('<!DOCTYPE html><html lang="en"><head></head><body></body></html>'),
+    }) as unknown as typeof fetch;
+
+    renderDoc('MISSING.md');
+    await waitFor(() => expect(screen.getByText(/Could not load this document/i)).toBeTruthy());
+    expect(screen.queryByTestId('md')).toBeNull();
   });
 
   // The rules docs cross-link each other with absolute in-app paths. Those must render
@@ -143,11 +160,9 @@ describe('RuleDocPage', () => {
     el.scrollIntoView = scrollIntoView;
     document.body.appendChild(el);
     try {
-      global.fetch = jest.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        text: () => Promise.resolve('## Reproducing this'),
-      }) as unknown as typeof fetch;
+      global.fetch = jest.fn().mockResolvedValue(
+        markdownResponse('## Reproducing this'),
+      ) as unknown as typeof fetch;
 
       renderDoc('WEAPON_BALANCE.md', '/rules/weapon-balance#reproducing-this');
       await screen.findByTestId('md');
@@ -158,16 +173,26 @@ describe('RuleDocPage', () => {
   });
 
   it('always offers a back link to the help hub', async () => {
-    global.fetch = jest.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      text: () => Promise.resolve('# X'),
-    }) as unknown as typeof fetch;
+    global.fetch = jest.fn().mockResolvedValue(markdownResponse('# X')) as unknown as typeof fetch;
 
     renderDoc();
     const backLinks = await screen.findAllByRole('link', { name: /Back to How it works/i });
     expect(backLinks.length).toBeGreaterThanOrEqual(1);
     backLinks.forEach((link) => expect(link.getAttribute('href')).toBe('/help'));
+  });
+});
+
+describe('isMarkdownResponse', () => {
+  it('accepts text/markdown even when the body is empty', () => {
+    expect(isMarkdownResponse('text/markdown; charset=UTF-8', '')).toBe(true);
+  });
+
+  it('accepts a body that does not start with < when the type is missing', () => {
+    expect(isMarkdownResponse(null, '# Combat Rules')).toBe(true);
+  });
+
+  it('rejects the SPA HTML shell served for a missing doc', () => {
+    expect(isMarkdownResponse('text/html', '<!DOCTYPE html><html lang="en">')).toBe(false);
   });
 });
 
