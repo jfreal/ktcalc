@@ -379,7 +379,7 @@ export function calcDieChoice(chooser: FighterState, enemy: FighterState): Fight
     // the Common Random Numbers scheme breaks — but they must still account for Feel No Pain and
     // Saintly Relics, since a strike-vs-parry estimate that ignores damage prevention can pick the
     // wrong die. Estimate mode gives both, by applying prevention as its expected value.
-    const enemyWeStruck = enemy.withStrategy(FightStrategy.Strike).asEstimate();
+    const enemyWeStruck = enemy.asEstimate();
     const enemyWeParried = enemyWeStruck.clone();
 
     const chooserWhoStruck = chooser.asEstimate();
