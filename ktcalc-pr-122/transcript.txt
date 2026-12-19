@@ -1,0 +1,97 @@
+verify-ktcalc doctor: instance is worth driving
+verify-ktcalc drive-shoot: PASS
+verify-ktcalc drive-fight: PASS
+
+--- shoot-result.json ---
+{
+  "feature": "shooting",
+  "url": "http://127.0.0.1:4173/",
+  "before": {
+    "h1": "Kill Team 2024 Shooting Calculator",
+    "situation1Attacks": "4",
+    "situation1AverageDamage": "3.29",
+    "situation2AverageDamage": "3.29"
+  },
+  "after": {
+    "h1": "Kill Team 2024 Shooting Calculator",
+    "situation1Attacks": "5",
+    "situation1AverageDamage": "5.04",
+    "situation2AverageDamage": "3.29"
+  },
+  "attacksStepped": true,
+  "damageChanged": true,
+  "situation2Unchanged": true,
+  "evidence": {
+    "before": "/agent/repos/ktcalc/verify-artifacts/shoot-before.png",
+    "after": "/agent/repos/ktcalc/verify-artifacts/shoot-after.png"
+  }
+}
+
+--- fight-result.json ---
+{
+  "feature": "fighting",
+  "url": "http://127.0.0.1:4173/fight/",
+  "before": {
+    "h1": "Kill Team 2024 Fight Calculator",
+    "fighterAAttacks": "4",
+    "fighterBAttacks": "4",
+    "fighterA": {
+      "avgRemainingWounds": "3.61",
+      "incapacitated": "17.04%"
+    },
+    "fighterB": {
+      "avgRemainingWounds": "3.57",
+      "incapacitated": "19.73%"
+    }
+  },
+  "afterAttacks": {
+    "h1": "Kill Team 2024 Fight Calculator",
+    "fighterAAttacks": "5",
+    "fighterBAttacks": "4",
+    "fighterA": {
+      "avgRemainingWounds": "3.95",
+      "incapacitated": "11.53%"
+    },
+    "fighterB": {
+      "avgRemainingWounds": "2.09",
+      "incapacitated": "45.72%"
+    }
+  },
+  "afterParry": {
+    "strategyB": "Parry",
+    "fighterA": {
+      "avgRemainingWounds": "7.12",
+      "incapacitated": "2.15%"
+    },
+    "fighterB": {
+      "avgRemainingWounds": "4.90",
+      "incapacitated": "4.61%"
+    }
+  },
+  "attacksStepped": true,
+  "fighterBAttacksUnchanged": true,
+  "woundsChangedAfterAttacks": true,
+  "woundsChangedAfterParry": true,
+  "evidence": {
+    "before": "/agent/repos/ktcalc/verify-artifacts/fight-before.png",
+    "after": "/agent/repos/ktcalc/verify-artifacts/fight-after.png",
+    "parry": "/agent/repos/ktcalc/verify-artifacts/fight-parry.png"
+  }
+}
+
+Commands:
+  CI=true npm run testq
+  npm run lint
+  .cursor/skills/verify-ktcalc/scripts/launch.sh
+  .cursor/skills/verify-ktcalc/scripts/doctor.sh
+  .cursor/skills/verify-ktcalc/scripts/drive-shoot.mjs
+  node /tmp/drive-fight.mjs
+  .cursor/skills/verify-ktcalc/scripts/cleanup.sh
+
+Unit tests: CI=true npm run testq
+Test Suites: 3 skipped, 47 passed, 47 of 50 total
+Tests: 5 skipped, 801 passed, 806 total
+
+drive-shoot: PASS. Situation 1 Attacks 4 -> 5, Average Damage 3.29 -> 5.04. Situation 2 Average Damage stayed 3.29.
+drive-fight: PASS. Fighter A Attacks 4 -> 5, Fighter A AvgRemainingWounds 3.61 -> 3.95. Fighter B Attacks stayed 4.
+Fighter B Strategy Parry: Fighter A AvgRemainingWounds 3.95 -> 7.12, Fighter B 2.09 -> 4.90.

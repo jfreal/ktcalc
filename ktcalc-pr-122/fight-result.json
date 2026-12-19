@@ -1,0 +1,50 @@
+{
+  "feature": "fighting",
+  "url": "http://127.0.0.1:4173/fight/",
+  "before": {
+    "h1": "Kill Team 2024 Fight Calculator",
+    "fighterAAttacks": "4",
+    "fighterBAttacks": "4",
+    "fighterA": {
+      "avgRemainingWounds": "3.61",
+      "incapacitated": "17.04%"
+    },
+    "fighterB": {
+      "avgRemainingWounds": "3.57",
+      "incapacitated": "19.73%"
+    }
+  },
+  "afterAttacks": {
+    "h1": "Kill Team 2024 Fight Calculator",
+    "fighterAAttacks": "5",
+    "fighterBAttacks": "4",
+    "fighterA": {
+      "avgRemainingWounds": "3.95",
+      "incapacitated": "11.53%"
+    },
+    "fighterB": {
+      "avgRemainingWounds": "2.09",
+      "incapacitated": "45.72%"
+    }
+  },
+  "afterParry": {
+    "strategyB": "Parry",
+    "fighterA": {
+      "avgRemainingWounds": "7.12",
+      "incapacitated": "2.15%"
+    },
+    "fighterB": {
+      "avgRemainingWounds": "4.90",
+      "incapacitated": "4.61%"
+    }
+  },
+  "attacksStepped": true,
+  "fighterBAttacksUnchanged": true,
+  "woundsChangedAfterAttacks": true,
+  "woundsChangedAfterParry": true,
+  "evidence": {
+    "before": "/agent/repos/ktcalc/verify-artifacts/fight-before.png",
+    "after": "/agent/repos/ktcalc/verify-artifacts/fight-after.png",
+    "parry": "/agent/repos/ktcalc/verify-artifacts/fight-parry.png"
+  }
+}
