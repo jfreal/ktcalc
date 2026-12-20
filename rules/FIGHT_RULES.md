@@ -78,29 +78,32 @@ Modifiers:
 
 ---
 
-## Strike order: crit-first, except to deny a normal parry
+## Strike order: crit-first, unless norm-first leaves a better result
 
 When a fighter decides to **strike**, the **default** is to spend a **crit first** if it has
 one, otherwise a normal (`FighterState.nextStrike`). Striking crit-first front-loads your
 biggest die, which matters when you might not survive to spend every success.
 
-`preferredStrikeChoice` compares **norm-first** when you hold **both** a crit and a normal and
-any of these is true:
+When you hold **both** a crit and a normal, `preferredStrikeChoice` **simulates both orders**
+against the enemy's actual strategy and keeps the one that better serves the chooser's goal
+(less enemy health for Strike / Max Dmg, more of your own for Min Dmg), defaulting to
+crit-first on a tie. An enemy crit does not skip that comparison.
+
+Norm-first can win in cases such as:
 
 - the enemy has **no crits**, so a normal parry can cancel your normal but not your crit.
   Striking the **norm first** forces it through before they can parry it, while your crit stays
   unparryable. Crit-first would leave a lone normal for them to parry away.
 - the enemy **zeros or halves your first strike** (Just a Scratch, or Half Damage on the first
-  strike). Leading with the cheaper die can leave the bigger one intact. An enemy crit does
-  not skip this comparison: their crit may still parry yours if you lead with the normal.
+  strike). Leading with the cheaper die can leave the bigger one intact. Their crit may still
+  parry yours if you lead with the normal.
 - your **normal out-damages your crit**. Hammerhand's +1 lands on whichever die is first, so
   it keeps that gap.
+- a **death-race** where leading with the crit lets the enemy parry or otherwise answer in a
+  way that leaves them on more wounds than leading with the normal.
 
-Norm-first is *not* always better: against a **striking** enemy in a death-race you may die
-before spending the second die, so front-loading the bigger hit deals more. The engine
-**simulates both orders** against the enemy's actual strategy and keeps the one that better
-serves the chooser's goal (less enemy health for Strike / Max Dmg, more of your own for Min
-Dmg), defaulting to crit-first on a tie.
+Norm-first is *not* always better: against a **striking** enemy you may die before spending
+the second die, so front-loading the bigger hit deals more. The simulation is what decides.
 
 ---
 
@@ -142,8 +145,8 @@ On each turn, `calcDieChoice` decides in this order. The first rule that applies
 Whenever a rule above resolves to **strike** under the **Strike**, **Max Dmg**, or **Min Dmg**
 strategies, or under **Parry** once the enemy has no successes left, the actual die is chosen by
 `preferredStrikeChoice` (crit-first by default,
-norm-first to deny a normal parry or to feed an enemy's first-strike negation — see
-[Strike order](#strike-order-crit-first-except-to-deny-a-normal-parry)). The one exception is the
+norm-first when simulating both orders shows a better result — see
+[Strike order](#strike-order-crit-first-unless-norm-first-leaves-a-better-result)). The one exception is the
 **lethal-strike** rule (#2), which strikes the crit when that strike is estimated to kill,
 and strikes the normal when only the normal incapacitates.
 
@@ -209,10 +212,10 @@ This was previously a gap — the engine always struck crit-first — and is now
 - the attacker holds a **mix of crits and norms**, and
 - the defender is **parrying with normals only** (no crits to parry your crit),
 
-striking norm-first pushes more damage than crit-first (Scenario A). The same simulation also
-runs when the enemy **does** hold a crit, if they zero or halve the first strike or if the
-normal out-damages the crit. It picks norm-first only when that order genuinely deals more —
-and stays crit-first in a death-race, where front-loading the bigger die wins, or on a tie.
+striking norm-first pushes more damage than crit-first (Scenario A). The same simulation
+runs whenever the chooser holds both dice types, including when the enemy **does** hold a
+crit. It picks norm-first only when that order genuinely deals more — and stays crit-first
+when front-loading the bigger die wins, or on a tie.
 Because the decision runs through the real resolution path, first-strike effects (Hammerhand's
 +1, Just a Scratch, Murderous Entrance) are accounted for automatically.
 
@@ -222,4 +225,4 @@ Regression coverage lives in `CalcEngineFight.test.ts` under
 
 ---
 
-*Last updated: September 2026*
+*Last updated: December 2026*

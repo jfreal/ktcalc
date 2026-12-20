@@ -1,5 +1,9 @@
 # Changelog
 
+## December 2026 - Fight strike order simulates both dice when the enemy holds a crit
+
+- When a fighter holds both a crit and a normal, the Fight engine now simulates crit-first and norm-first against the enemy's actual strategy even if the enemy still has a crit. Crit-first stays on a tie. Default 3/4 Max Dmg, 1 crit + 1 normal on 7 wounds into 1 crit + 2 normals on 10, used to strike the crit first and leave the enemy on 6; leading with the normal leaves them on 3.
+
 ## December 2026 - Feel No Pain does not roll for Devastating a save already blocked
 
 - Devastating is not damage from an attack dice. A critical save that blocks the die still leaves the Devastating damage, and Feel No Pain no longer shaves that leftover. A crit that lands with Critical Dmg of at least 1 still gets one roll, which subtracts 1 from that die (Critical Dmg plus Devastating). Saintly Relics still ignore only the attack damage; the Devastating that remains does not keep a Feel No Pain roll.
