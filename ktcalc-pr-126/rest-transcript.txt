@@ -1,0 +1,7 @@
+comparison: s1=5 s2=5 copied=true sv6=true s2Before=4
+share: search=?view=shoot&a1=5%3A3%3A3%3A4%3A0%3A0%3A0%3AX%3A0%3A0%3A0%3A0%3A0%3A&d1=3%3A12%3A0%3A0%3A0%3A0%3A0%3A0%3AX%3A%3A0&so1=1&a2=5%3A3%3A3%3A4%3A0%3A0%3A0%3AX%3A0%3A0%3A0%3A0%3A0%3A&d2=3%3A12%3A0%3A0%3A0%3A0%3A0%3A0%3AX%3A%3A0&so2=1 a1First=5 attacks=5
+share reload: attacks=5 avgBefore= avgAfter=
+fight: current=page fa 4->5 fb 4->4 wounds 3.61->3.95
+help: h1 ok, shareButtons=false
+combat: {"h1":"Kill Team 2024 Combat Rules","title":"Kill Team 2024 Combat Rules: Defense Dice & Cover | ktcalc","description":"Kill Team 2024 combat rules: every operative rolls 3 defense dice. How saves cancel hits, and how cover, Piercing, Obscured and Feel No Pain change it.","canonical":"https://ktcalc.com/rules/combat/","error":false,"loading":false,"path":"/rules/combat"}
+help: back link returned to How KT Calc works

@@ -1,0 +1,34 @@
+verify-ktcalc PASS
+PR: https://github.com/jfreal/ktcalc/pull/126
+branch: cursor/combat-seo-test-headers-ac49
+commit: ed452ef
+
+Unit tests
+- CI=true npm run testq
+  Tests: 5 skipped, 812 passed, 817 total
+  Test Suites: 3 skipped, 47 passed, 47 of 50 total
+  including: sets the /rules/combat/ title and description from what the page covers
+- npm run lint
+  exit 0
+
+UI
+- .cursor/skills/verify-ktcalc/scripts/launch.sh
+  ready at http://127.0.0.1:4173/
+- .cursor/skills/verify-ktcalc/scripts/doctor.sh
+  instance is worth driving
+- .cursor/skills/verify-ktcalc/scripts/drive-shoot.mjs
+  PASS
+  Situation 1 Attacks 4 -> 5
+  Situation 1 Average Damage 3.29 -> 5.04
+  Situation 2 Average Damage stayed 3.29
+
+- fight, comparison, share, help, rules (same Chrome helper, real controls)
+  comparison: Situation 1 Attacks 5, Copy From Situation 1 made Situation 2 Attacks 5; Show Sv 6+ added the column; deltas 0
+  share: Add Share Params wrote ?view=shoot&a1=5:... ; reload restored Attacks 5 and Average Damage 5.04
+  fight: h1 Kill Team 2024 Fight Calculator; Fighter A Attacks 4 -> 5; AvgRemainingWounds 3.61 -> 3.95; Fighter B Attacks stayed 4
+  help: h1 How KT Calc works; share buttons absent
+  /rules/combat: h1 Kill Team 2024 Combat Rules; not Loading; not Could not load this document
+    title: Kill Team 2024 Combat Rules: Defense Dice & Cover | ktcalc
+    description: Kill Team 2024 combat rules: every operative rolls 3 defense dice. How saves cancel hits, and how cover, Piercing, Obscured and Feel No Pain change it.
+    canonical: https://ktcalc.com/rules/combat/
+  back link returned to How KT Calc works
