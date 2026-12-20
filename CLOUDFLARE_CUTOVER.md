@@ -131,9 +131,9 @@ recommended setup when the Worker is the whole site:
 
 ## Rollback
 
-Works while Netlify still has the site and its certificate is valid (expires
-2026-11-21; Netlify renews it once traffic reaches it again). The Netlify site
-is **paused**, so un-pause it first:
+The Netlify site is **paused**, so `ktcalc.netlify.app` returns 404. Un-pause
+it first. Netlify issues a `ktcalc.com` certificate only after DNS points at
+the site, so confirm HTTPS in step 3 rather than on resume:
 
 0. Netlify → site **ktcalc** → un-pause (resume) the site, and check that
    <https://ktcalc.netlify.app/> loads the calculator instead of a 404. It
@@ -151,7 +151,27 @@ is **paused**, so un-pause it first:
 3. Traffic reaches Netlify within minutes. Check in a private window that
    <https://ktcalc.com/> loads the calculator over https with no certificate
    warning, and that `www.ktcalc.com` redirects to it. Only then treat the
-   rollback as done.
+   rollback as done. If https shows a certificate warning, go to step 3a.
+
+   **3a. No valid certificate.** Netlify → site **ktcalc** → Domain
+   management → HTTPS → **Verify DNS configuration**, then **Provision
+   certificate**. Let's Encrypt usually issues within a few minutes of DNS
+   resolving to Netlify. If the certificate appears, repeat the step 3
+   checks; if they pass, treat the rollback as done and continue to step 4.
+   If there is still no valid certificate after an hour, put the site back
+   on Cloudflare:
+   - ktcalc.com → DNS → Records: delete both CNAMEs added in step 2, and
+     re-add `A www → 192.0.2.1`, **Proxied** (orange), so the www Redirect
+     Rule applies again.
+   - Workers & Pages → **ktcalc** → Settings → Domains & Routes → add the
+     `ktcalc.com` Custom Domain back. Cloudflare re-creates its DNS record
+     and issues its own certificate within minutes.
+   - Check in a private window that <https://ktcalc.com/> loads the
+     calculator over https with no certificate warning, and that
+     `www.ktcalc.com` redirects to it. Do not return to step 3a. The site
+     is then served by Cloudflare exactly as before the rollback started, the
+     `routes` entry in `wrangler.jsonc` stays (skip step 4), and the Netlify
+     site can be paused again.
 4. Before the next merge to main, remove the `routes` entry from
    `wrangler.jsonc` (or disconnect Workers Builds). Otherwise the next deploy
    re-attaches the Custom Domain, which fails while the CNAME exists.
