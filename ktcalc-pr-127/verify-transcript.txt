@@ -1,0 +1,43 @@
+verify-ktcalc PR #127
+branch: cursor/fight-strike-order-death-race-42a2
+commit: 30a98b9
+
+== Unit tests ==
+Command: CI=true npm run testq
+Result: 812 passed, 1 failed, 5 skipped (818 total)
+Suites: 46 passed, 1 failed, 3 skipped (50 total)
+The failure is pre-existing on main:
+  RuleDocPage › sets the /rules/combat/ title and description from what the page covers
+  TypeError: Cannot read properties of undefined (reading 'get')
+  Same failure on main CI: https://github.com/jfreal/ktcalc/actions/runs/50488487484
+
+Command: CI=true npm run testq -- --testPathPattern=CalcEngineFight.test.ts --testNamePattern='death-race Max Dmg vs an enemy crit|stays crit-first when the enemy holds a crit'
+Result: 2 passed, 148 skipped
+
+Command: npm run lint
+Result: PASS
+
+== UI verification ==
+Command: .cursor/skills/verify-ktcalc/scripts/launch.sh
+Result: ready at http://127.0.0.1:4173/
+
+Command: .cursor/skills/verify-ktcalc/scripts/doctor.sh
+Result: instance is worth driving
+
+Command: .cursor/skills/verify-ktcalc/scripts/drive-shoot.mjs
+Result: PASS
+  Situation 1 Attacks 4 -> 5
+  Situation 1 Average Damage 3.29 -> 5.04
+  Situation 2 Average Damage stayed 3.29
+
+Command: node verify-artifacts/drive-fight-and-rules.mjs
+Result: PASS
+  Fight h1: Kill Team 2024 Fight Calculator
+  Fighter A Attacks 4 -> 5
+  Fighter B Attacks stayed 4
+  FighterA AvgRemainingWounds 3.60 -> 3.93
+  FighterB AvgRemainingWounds 3.56 -> 2.09
+  /rules/fight showed "Strike order: crit-first, unless norm-first leaves a better result"
+  /help showed "How KT Calc works"
+
+Overall: PASS

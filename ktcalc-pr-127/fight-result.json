@@ -1,0 +1,41 @@
+{
+  "feature": "fighting+rules",
+  "fight": {
+    "before": {
+      "h1": "Kill Team 2024 Fight Calculator",
+      "fightCurrent": "page",
+      "attacksA": "4",
+      "attacksB": "4",
+      "remainingA": "3.60",
+      "remainingB": "3.56",
+      "href": "http://127.0.0.1:4173/fight/"
+    },
+    "after": {
+      "h1": "Kill Team 2024 Fight Calculator",
+      "fightCurrent": "page",
+      "attacksA": "5",
+      "attacksB": "4",
+      "remainingA": "3.93",
+      "remainingB": "2.09",
+      "href": "http://127.0.0.1:4173/fight/"
+    },
+    "fightOk": true
+  },
+  "rules": {
+    "href": "http://127.0.0.1:4173/rules/fight",
+    "hasHeading": true,
+    "hasNewStrikeOrder": true,
+    "hasAlwaysSimulate": true,
+    "error": false
+  },
+  "help": {
+    "h1": "How KT Calc works",
+    "href": "http://127.0.0.1:4173/help"
+  },
+  "evidence": {
+    "before": "/agent/repos/ktcalc/verify-artifacts/fight-before.png",
+    "after": "/agent/repos/ktcalc/verify-artifacts/fight-after.png",
+    "rules": "/agent/repos/ktcalc/verify-artifacts/fight-rules.png",
+    "help": "/agent/repos/ktcalc/verify-artifacts/help.png"
+  }
+}
