@@ -131,9 +131,9 @@ recommended setup when the Worker is the whole site:
 
 ## Rollback
 
-Works while Netlify still has the site and its certificate is valid (expires
-2026-11-21; Netlify renews it once traffic reaches it again). The Netlify site
-is **paused**, so un-pause it first:
+The Netlify site is **paused**, so `ktcalc.netlify.app` returns 404. Un-pause
+it first, then confirm whether Netlify reissues a certificate on resume before
+pointing `ktcalc.com` back:
 
 0. Netlify → site **ktcalc** → un-pause (resume) the site, and check that
    <https://ktcalc.netlify.app/> loads the calculator instead of a 404. It
