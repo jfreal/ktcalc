@@ -1,24 +1,24 @@
-verify-ktcalc PR 124
-date: 2026-12-20T09:29:16Z
-branch: cursor/netlify-rollback-cert-date-3e1a 063f0c9
+verify-ktcalc PR 124 (after d125631)
+date: 2026-12-20T09:32:30Z
+branch: cursor/netlify-rollback-cert-date-3e1a d125631
 
 === docs re-read vs live 404 ===
 $ curl -sI --max-time 20 https://ktcalc.netlify.app/
 HTTP/2 404 
 cache-control: private, max-age=0
 content-type: text/plain; charset=utf-8
-date: Sun, 20 Dec 2026 09:29:16 GMT
+date: Sun, 20 Dec 2026 09:32:30 GMT
 server: Netlify
 strict-transport-security: max-age=31536000; includeSubDomains; preload
-x-nf-request-id: 01MA9CHDBGAQNEFYZNV7WCJ8TT
+x-nf-request-id: 01MA9CQAFHTZK5KJSQF6FZKPD0
 
 
 rollback header:
 ## Rollback
 
 The Netlify site is **paused**, so `ktcalc.netlify.app` returns 404. Un-pause
-it first, then confirm whether Netlify reissues a certificate on resume before
-pointing `ktcalc.com` back:
+it first. Netlify issues a `ktcalc.com` certificate only after DNS points at
+the site, so confirm HTTPS in step 3 rather than on resume:
 
 0. Netlify → site **ktcalc** → un-pause (resume) the site, and check that
    <https://ktcalc.netlify.app/> loads the calculator instead of a 404. It
@@ -33,14 +33,14 @@ $ .cursor/skills/verify-ktcalc/scripts/launch.sh
 verify-ktcalc: ready at http://127.0.0.1:4173/
 
 === doctor ===
-verify-ktcalc doctor: OK — dev server pid 2597 is alive
+verify-ktcalc doctor: OK — dev server pid 3446 is alive
 verify-ktcalc doctor: OK — http://127.0.0.1:4173/ is serving the ktcalc shell
-verify-ktcalc doctor: OK — port 4173 is owned by pid 2597
+verify-ktcalc doctor: OK — port 4173 is owned by pid 3446
 verify-ktcalc doctor: OK — log reports a completed compile
 verify-ktcalc doctor: instance is worth driving
 
 === drive-shoot ===
-already ran: verify-ktcalc drive-shoot: PASS
+verify-ktcalc drive-shoot: PASS
 {
   "feature": "shooting",
   "url": "http://127.0.0.1:4173/",
