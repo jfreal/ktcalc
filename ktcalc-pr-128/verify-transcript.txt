@@ -1,0 +1,40 @@
+Verify ktcalc PR 128 — CQ: Kasrkin Demo-Trooper Blast Padding
+Branch: cursor/demo-trooper-blast-padding-71c3
+Result: PASS
+
+Commands
+--------
+.cursor/skills/verify-ktcalc/scripts/launch.sh
+  verify-ktcalc: ready at http://127.0.0.1:4173/
+
+.cursor/skills/verify-ktcalc/scripts/doctor.sh
+  verify-ktcalc doctor: instance is worth driving
+
+.cursor/skills/verify-ktcalc/scripts/drive-shoot.mjs
+  verify-ktcalc drive-shoot: PASS
+  Situation 1 Attacks 4 -> 5
+  Situation 1 Average Damage 3.29 -> 5.04
+  Situation 2 Average Damage stayed 3.29
+
+Matchups page (browser)
+  Opened http://127.0.0.1:4173/matchups
+  Heading: Kill Team 2024 team matchups
+  Default Team: Kasrkin
+  Default Abilities: Plus operative abilities (cards)
+  Cards, Kasrkin Against it: 63.1%
+  Bare (Weapon stats and rules only), Kasrkin Against it: 62.8%
+  Cards again: 63.1%
+  Cards vs bare also changed Kasrkin Attacking 68.4% vs 69.1%
+
+Unit / data checks on this branch
+  Matchup.test.ts: 32 passed
+  MatchupAnalysis.test.ts + MatchupPage.test.tsx: 29 passed
+  Regenerated matchups.json cards dmgShare Kasrkin vs Kasrkin: 0.6781
+  npm run testq: 813 passed, 1 failed, 5 skipped
+    The failure is RuleDocPage combat title mock missing headers; same failure on main.
+
+Evidence files
+  shoot-before.png, shoot-after.png, shoot-result.json, dev-server.log
+  matchups-cards-top.png, matchups-bare-top.png
+  matchups-cards-all-teams.png, matchups-bare-all-teams.png
+  matchups-cards-again-all-teams.png
