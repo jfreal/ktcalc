@@ -151,7 +151,23 @@ the site, so confirm HTTPS in step 3 rather than on resume:
 3. Traffic reaches Netlify within minutes. Check in a private window that
    <https://ktcalc.com/> loads the calculator over https with no certificate
    warning, and that `www.ktcalc.com` redirects to it. Only then treat the
-   rollback as done.
+   rollback as done. If https shows a certificate warning, go to step 3a.
+
+   **3a. No valid certificate.** Netlify → site **ktcalc** → Domain
+   management → HTTPS → **Verify DNS configuration**, then **Provision
+   certificate**. Let's Encrypt usually issues within a few minutes of DNS
+   resolving to Netlify. If there is still no valid certificate after an
+   hour, put the site back on Cloudflare:
+   - ktcalc.com → DNS → Records: delete both CNAMEs added in step 2, and
+     re-add `A www → 192.0.2.1`, **Proxied** (orange), so the www Redirect
+     Rule applies again.
+   - Workers & Pages → **ktcalc** → Settings → Domains & Routes → add the
+     `ktcalc.com` Custom Domain back. Cloudflare re-creates its DNS record
+     and issues its own certificate within minutes.
+   - Check <https://ktcalc.com/> and `www.ktcalc.com` as in step 3. The site
+     is then served by Cloudflare exactly as before the rollback started, the
+     `routes` entry in `wrangler.jsonc` stays (skip step 4), and the Netlify
+     site can be paused again.
 4. Before the next merge to main, remove the `routes` entry from
    `wrangler.jsonc` (or disconnect Workers Builds). Otherwise the next deploy
    re-attaches the Custom Domain, which fails while the CNAME exists.
