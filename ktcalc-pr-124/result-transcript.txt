@@ -1,19 +1,19 @@
-verify-ktcalc PR 124 (after d125631)
-date: 2026-12-20T09:32:30Z
-branch: cursor/netlify-rollback-cert-date-3e1a d125631
+verify-ktcalc PR 124 (after 17c393e)
+date: 2026-12-20T09:37:52Z
+branch: cursor/netlify-rollback-cert-date-3e1a 17c393e
 
 === docs re-read vs live 404 ===
 $ curl -sI --max-time 20 https://ktcalc.netlify.app/
 HTTP/2 404 
 cache-control: private, max-age=0
 content-type: text/plain; charset=utf-8
-date: Sun, 20 Dec 2026 09:32:30 GMT
+date: Sun, 20 Dec 2026 09:37:52 GMT
 server: Netlify
 strict-transport-security: max-age=31536000; includeSubDomains; preload
-x-nf-request-id: 01MA9CQAFHTZK5KJSQF6FZKPD0
+x-nf-request-id: 01MA9D152P3BKHA86RJDDPE9XE
 
 
-rollback header:
+rollback header and step 3a:
 ## Rollback
 
 The Netlify site is **paused**, so `ktcalc.netlify.app` returns 404. Un-pause
@@ -25,6 +25,39 @@ the site, so confirm HTTPS in step 3 rather than on resume:
    serves the last Netlify deploy (2026-09-30 12:02 UTC); anything merged
    since then only exists on Cloudflare.
 
+1. Workers & Pages → **ktcalc** → Settings → Domains & Routes → remove the
+   `ktcalc.com` Custom Domain. This also deletes its DNS record.
+2. ktcalc.com → DNS → Records:
+   - Add `CNAME ktcalc.com → ktcalc.netlify.app`, **DNS only** (grey).
+   - Edit `www`: delete the `A 192.0.2.1` record, add
+     `CNAME www → ktcalc.netlify.app`, **DNS only** (grey). The www Redirect
+     Rule stops applying on its own (it only runs on proxied records), and
+     Netlify redirects www to the apex as before.
+3. Traffic reaches Netlify within minutes. Check in a private window that
+   <https://ktcalc.com/> loads the calculator over https with no certificate
+   warning, and that `www.ktcalc.com` redirects to it. Only then treat the
+   rollback as done. If https shows a certificate warning, go to step 3a.
+
+   **3a. No valid certificate.** Netlify → site **ktcalc** → Domain
+   management → HTTPS → **Verify DNS configuration**, then **Provision
+   certificate**. Let's Encrypt usually issues within a few minutes of DNS
+   resolving to Netlify. If the certificate appears, repeat the step 3
+   checks; if they pass, treat the rollback as done and continue to step 4.
+   If there is still no valid certificate after an hour, put the site back
+   on Cloudflare:
+   - ktcalc.com → DNS → Records: delete both CNAMEs added in step 2, and
+     re-add `A www → 192.0.2.1`, **Proxied** (orange), so the www Redirect
+     Rule applies again.
+   - Workers & Pages → **ktcalc** → Settings → Domains & Routes → add the
+     `ktcalc.com` Custom Domain back. Cloudflare re-creates its DNS record
+     and issues its own certificate within minutes.
+   - Check in a private window that <https://ktcalc.com/> loads the
+     calculator over https with no certificate warning, and that
+     `www.ktcalc.com` redirects to it. Do not return to step 3a. The site
+     is then served by Cloudflare exactly as before the rollback started, the
+     `routes` entry in `wrangler.jsonc` stays (skip step 4), and the Netlify
+     site can be paused again.
+
 README line 30:
 - Netlify (`npm run build:react`, react-snap, `public/_redirects`) is paused and kept only as the rollback. The rollback and Netlify switch-off are in [CLOUDFLARE_CUTOVER.md](CLOUDFLARE_CUTOVER.md).
 
@@ -33,9 +66,9 @@ $ .cursor/skills/verify-ktcalc/scripts/launch.sh
 verify-ktcalc: ready at http://127.0.0.1:4173/
 
 === doctor ===
-verify-ktcalc doctor: OK — dev server pid 3446 is alive
+verify-ktcalc doctor: OK — dev server pid 4308 is alive
 verify-ktcalc doctor: OK — http://127.0.0.1:4173/ is serving the ktcalc shell
-verify-ktcalc doctor: OK — port 4173 is owned by pid 3446
+verify-ktcalc doctor: OK — port 4173 is owned by pid 4308
 verify-ktcalc doctor: OK — log reports a completed compile
 verify-ktcalc doctor: instance is worth driving
 
