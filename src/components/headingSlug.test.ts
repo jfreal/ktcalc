@@ -8,8 +8,8 @@ import {
 describe('githubHeadingSlug', () => {
   // These are the fragments already written in rules/*.md. They match GitHub.
   it('matches the in-doc anchor links', () => {
-    expect(githubHeadingSlug('Strike order: crit-first, except to deny a normal parry')).toBe(
-      'strike-order-crit-first-except-to-deny-a-normal-parry',
+    expect(githubHeadingSlug('Strike order: crit-first, unless norm-first leaves a better result')).toBe(
+      'strike-order-crit-first-unless-norm-first-leaves-a-better-result',
     );
     expect(githubHeadingSlug('Reproducing this')).toBe('reproducing-this');
   });

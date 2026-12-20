@@ -688,6 +688,20 @@ describe(calcDieChoice.name + ', norm-first to deny a normal parry', () => {
     const enemy = newFighterState(1, 1, 99, FightStrategy.Parry);
     expect(calcDieChoice(chooser, enemy)).toBe(FightChoice.CritStrike);
   });
+  it('death-race Max Dmg vs an enemy crit: strike the normal first on the 7-vs-10 default profile', () => {
+    // Default 3/4. Chooser holds 1 crit + 1 normal on 7 wounds; enemy holds 1 crit + 2 normals
+    // on 10. Crit-first lets the enemy parry the leftover normal and stay on 6. Norm-first
+    // leaves the enemy on 3, so the both-orders simulation must pick the normal.
+    const chooser = newFighterState(1, 1, 7, FightStrategy.MaxDmgToEnemy);
+    chooser.profile.critDmg = 4;
+    chooser.profile.normDmg = 3;
+    const enemy = newFighterState(1, 2, 10, FightStrategy.MaxDmgToEnemy);
+    enemy.profile.critDmg = 4;
+    enemy.profile.normDmg = 3;
+    expect(calcDieChoice(chooser, enemy)).toBe(FightChoice.NormStrike);
+    resolveFight(chooser, enemy);
+    expect(enemy.currentWounds).toBe(3);
+  });
   it('stays crit-first in a death-race vs a striking enemy (front-load the bigger die)', () => {
     // We die after one enemy strike, so we only get one strike in — land the crit (2), not the
     // norm (1). The enemy is striking (not parrying), so there's no parry to deny. crit-first
@@ -743,10 +757,11 @@ describe(calcDieChoice.name + ', norm-first to deny a normal parry', () => {
 });
 
 describe('both-orders simulation still runs when the enemy holds a crit', () => {
-  // An enemy crit used to skip preferredStrikeChoice's both-orders simulation entirely, so the
-  // engine always struck crit-first. That is wrong when the first strike is zeroed or halved,
-  // or when the normal is the bigger die: norm-first can land strictly more damage. Crit-first
-  // stays on a tie, and when the enemy's crit would parry ours if we led with the normal.
+  // Holding both dice types always runs preferredStrikeChoice's both-orders simulation, even
+  // when the enemy still has a crit. Norm-first can land strictly more damage when the first
+  // strike is zeroed or halved, when the normal is the bigger die, or in a death-race where
+  // leading with the crit leaves the enemy healthier. Crit-first stays on a tie, and when the
+  // enemy's crit would parry ours if we led with the normal.
 
   function mixedHand(
     strategy: FightStrategy,

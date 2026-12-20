@@ -225,29 +225,18 @@ export function preferredStrikeChoice(chooser: FighterState, enemy: FighterState
   // not survive to spend every success — better to land the crit than die holding it.
   const critFirst = chooser.nextStrike();
 
-  // Norm-first is only an option when we hold both dice types. Compare it when order can
-  // change the damage that actually lands:
-  //  - the enemy has no crits, so a normal parry can cancel our normal but not our crit;
-  //  - the enemy zeros or halves the first strike (Just a Scratch, Half Damage), so spending
-  //    the cheaper die on that penalty can leave the bigger one intact;
-  //  - our normal out-damages our crit. Hammerhand's +1 lands on whichever die is first, so
-  //    it preserves that gap rather than closing it.
-  // An enemy crit does not by itself make crit-first safe: they may parry our crit if we lead
-  // with the normal, or kill us before the second strike. The simulation below keeps crit-first
-  // unless norm-first is strictly better.
-  const normalOutDamagesCrit = chooser.profile.normDmg > chooser.profile.critDmg;
-  // Only this fighter's first strike is zeroed or halved; once it has struck, order no longer
-  // dodges the penalty, and re-running the simulation at every later strike would compound.
-  const firstStrikeIsPunished = !chooser.hasStruck
-    && (enemy.profile.has(Ability.JustAScratch) || enemy.profile.has(Ability.HalfDamageFirstStrike));
-  if(!(chooser.crits > 0 && chooser.norms > 0
-    && (enemy.crits === 0 || firstStrikeIsPunished || normalOutDamagesCrit))) {
+  // Norm-first is only an option when we hold both dice types. An enemy crit does not by
+  // itself make crit-first safe: they may parry our leftover die, or the death-race may
+  // leave more of their wounds if we lead with the crit. Simulate both orders whenever
+  // both dice are in hand; the comparison below keeps crit-first unless norm-first is
+  // strictly better.
+  if(!(chooser.crits > 0 && chooser.norms > 0)) {
     return critFirst;
   }
 
-  // Whether norm-first actually wins depends on what the enemy does: a PARRYING enemy makes
-  // norm-first better (parry denied), but a STRIKING enemy in a death-race makes crit-first
-  // better (we may die before spending the crit). So decide by simulating the rest of the
+  // Whether norm-first actually wins depends on what the enemy does: a PARRYING enemy can
+  // make norm-first better (parry denied), while a death-race can make either order better
+  // depending on who still has dice and wounds. So decide by simulating the rest of the
   // fight both ways against the enemy's ACTUAL strategy and keeping the better order.
   //
   // The clones are estimates (see asEstimate above): no rng at all, with Feel No Pain and Saintly
