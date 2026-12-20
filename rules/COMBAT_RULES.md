@@ -127,7 +127,7 @@ Plague Marines firefight ploy, used when a friendly PLAGUE MARINE is shooting or
 - **Fight**: the other fighter's 3s fail and deal 1 damage each straight after the roll, before any strike
 - Only the first roll counts. A die re-rolled later (Balanced, Ceaseless, Relentless) uses its new result normally, even a 3. Accurate and cover dice are retained, not rolled, so they can't be cursed
 - A cursed die is a fail like any other for later rules (Punishing, FailsToNorms, Indomitus, Purity Seal)
-- **Approximate**: with the BothOnesAndBalanced re-roll, the Balanced step keeps its usual formula
+- With BothOnesAndBalanced, keep the cursed first-roll faces, then Ones and Balanced re-roll on a fresh D6
 - Assumes the range condition (within 3", or 7" of an enemy with a Poison token) is met
 
 ---
