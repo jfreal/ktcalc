@@ -1,0 +1,66 @@
+verify-ktcalc PR 124
+date: 2026-12-20T09:29:16Z
+branch: cursor/netlify-rollback-cert-date-3e1a 063f0c9
+
+=== docs re-read vs live 404 ===
+$ curl -sI --max-time 20 https://ktcalc.netlify.app/
+HTTP/2 404 
+cache-control: private, max-age=0
+content-type: text/plain; charset=utf-8
+date: Sun, 20 Dec 2026 09:29:16 GMT
+server: Netlify
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-nf-request-id: 01MA9CHDBGAQNEFYZNV7WCJ8TT
+
+
+rollback header:
+## Rollback
+
+The Netlify site is **paused**, so `ktcalc.netlify.app` returns 404. Un-pause
+it first, then confirm whether Netlify reissues a certificate on resume before
+pointing `ktcalc.com` back:
+
+0. Netlify → site **ktcalc** → un-pause (resume) the site, and check that
+   <https://ktcalc.netlify.app/> loads the calculator instead of a 404. It
+   serves the last Netlify deploy (2026-09-30 12:02 UTC); anything merged
+   since then only exists on Cloudflare.
+
+README line 30:
+- Netlify (`npm run build:react`, react-snap, `public/_redirects`) is paused and kept only as the rollback. The rollback and Netlify switch-off are in [CLOUDFLARE_CUTOVER.md](CLOUDFLARE_CUTOVER.md).
+
+=== launch ===
+$ .cursor/skills/verify-ktcalc/scripts/launch.sh
+verify-ktcalc: ready at http://127.0.0.1:4173/
+
+=== doctor ===
+verify-ktcalc doctor: OK — dev server pid 2597 is alive
+verify-ktcalc doctor: OK — http://127.0.0.1:4173/ is serving the ktcalc shell
+verify-ktcalc doctor: OK — port 4173 is owned by pid 2597
+verify-ktcalc doctor: OK — log reports a completed compile
+verify-ktcalc doctor: instance is worth driving
+
+=== drive-shoot ===
+already ran: verify-ktcalc drive-shoot: PASS
+{
+  "feature": "shooting",
+  "url": "http://127.0.0.1:4173/",
+  "before": {
+    "h1": "Kill Team 2024 Shooting Calculator",
+    "situation1Attacks": "4",
+    "situation1AverageDamage": "3.29",
+    "situation2AverageDamage": "3.29"
+  },
+  "after": {
+    "h1": "Kill Team 2024 Shooting Calculator",
+    "situation1Attacks": "5",
+    "situation1AverageDamage": "5.04",
+    "situation2AverageDamage": "3.29"
+  },
+  "attacksStepped": true,
+  "damageChanged": true,
+  "situation2Unchanged": true,
+  "evidence": {
+    "before": "/agent/repos/ktcalc/verify-artifacts/shoot-before.png",
+    "after": "/agent/repos/ktcalc/verify-artifacts/shoot-after.png"
+  }
+}
