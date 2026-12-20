@@ -1,0 +1,48 @@
+PR: https://github.com/jfreal/ktcalc/pull/125
+Branch: cursor/combat-rules-curse-ones-balanced-4185
+Result: PASS
+
+CI=true npm run testq -- --watchAll=false --testPathPattern='CurseOfRot.test|CombatRulesCurseOfRot.test|CombatRulesJaS.test'
+Test Suites: 3 passed, 3 total
+Tests: 29 passed, 29 total
+Exit: 0
+
+npm run lint
+Exit: 0
+
+npx tsc --noEmit
+Exit: 0
+
+CI=true npm run testq
+Test Suites: 1 failed, 3 skipped, 47 passed, 48 of 51 total
+Tests: 1 failed, 5 skipped, 814 passed, 820 total
+Exit: 1
+Pre-existing on main: src/components/RuleDocPage.test.tsx
+  "sets the /rules/combat/ title and description from what the page covers"
+  mock fetch has no headers.get; RuleDocPage now calls r.headers.get('content-type')
+Confirmed the same failure on main:
+  CI=true npm run testq -- --watchAll=false --testPathPattern='RuleDocPage.test'
+  Tests: 1 failed, 16 passed, 17 total
+
+.cursor/skills/verify-ktcalc/scripts/launch.sh
+verify-ktcalc: ready at http://127.0.0.1:4173/
+
+.cursor/skills/verify-ktcalc/scripts/doctor.sh
+verify-ktcalc doctor: instance is worth driving
+
+node .cursor/skills/verify-ktcalc/scripts/drive-shoot.mjs
+verify-ktcalc drive-shoot: PASS
+Situation 1 Attacks 4 -> 5
+Situation 1 Average Damage 3.29 -> 5.04
+Situation 2 Average Damage stayed 3.29
+
+Help and rules (features/help-and-rules.md) plus Curse of Rot wording
+/help h1: How KT Calc works
+Combat rules link: /rules/combat
+/rules/combat h1: Kill Team 2024 Combat Rules
+Loading: no
+Could not load this document: no
+Stale Approximate / usual formula wording: absent
+Current rule visible: With BothOnesAndBalanced, keep the cursed first-roll faces, then Ones and Balanced re-roll on a fresh D6
+Back to How it works returned h1: How KT Calc works
+verify-ktcalc drive-help-rules: PASS
