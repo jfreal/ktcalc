@@ -83,6 +83,7 @@ export type WeaponProfile = {
   pointBlank: boolean; // Range under 6": only usable from where the operative could fight instead
   pistol: boolean;
   torrent: boolean;
+  sweeping: boolean; // a sweeping profile; Blast Padding does not apply
   grenade: boolean; // a thrown grenade or a bomb; a grenade launcher is not one
   unknownRules: string[]; // rules with no engine equivalent; ignored
 };
@@ -167,6 +168,7 @@ export function parseWeapon(w: RawWeapon): WeaponProfile {
     pointBlank: false,
     pistol: !!w.is_pistol,
     torrent: false,
+    sweeping: /sweeping/i.test(w.name),
     grenade: isGrenadeOrBomb(w),
     unknownRules: [],
   };
@@ -377,6 +379,10 @@ export function buildShootModels(
         def.saintlyRelics = params.num_d6 >= 2 ? SaintlyRelicsInspiring : SaintlyRelicsNormal;
         break;
       case 'defence_reroll':
+        // Blast Padding is Blast/Torrent only, and not on a sweeping profile.
+        if (effect.id === 'dt_blast_reroll' && (!p.area || p.sweeping)) {
+          break;
+        }
         def.reroll = strongerReroll(def.reroll, params.count ? Ability.Balanced : Ability.Relentless);
         break;
       case 'reduce_piercing':
@@ -658,7 +664,7 @@ export class MatchupScorer {
     let key = this.profileKeys.get(profile);
     if (key === undefined) {
       // only the fields the engines read; two guns with the same numbers share a result
-      const { name, limited, support, area, pointBlank, pistol, torrent, grenade, unknownRules, melee, ...scored } = profile;
+      const { name, limited, support, pointBlank, pistol, torrent, grenade, unknownRules, melee, ...scored } = profile;
       key = JSON.stringify(scored);
       this.profileKeys.set(profile, key);
     }

@@ -76,6 +76,12 @@ describe('parseWeapon', () => {
     expect(hallucinogen.grenade).toBe(true);
   });
 
+  it('marks sweeping profiles from the weapon name', () => {
+    expect(parseWeapon(weapon({ name: 'Hot-shot volley gun (sweeping)', rules: ['Torrent 1"'] })).sweeping).toBe(true);
+    expect(parseWeapon(weapon({ name: 'Infernus heavy bolter (sweeping bolt)', rules: ['Torrent 1"'] })).sweeping).toBe(true);
+    expect(parseWeapon(weapon({ name: 'Flamer', rules: ['Torrent 2"'] })).sweeping).toBe(false);
+  });
+
   it('marks guns that only reach charge distance as point-blank', () => {
     expect(parseWeapon(weapon({ rules: ['Range 3"'] })).pointBlank).toBe(true);
     expect(parseWeapon(weapon({ rules: ['Range 6"'] })).pointBlank).toBe(false);
@@ -286,6 +292,35 @@ describe('scoreShot', () => {
     const probs = calcDmgProbs(atk.withAlwaysNorm(), def);
     expect(probs.get(0)).toBeCloseTo(2 / 6, 10);
     expect(probs.get(3)).toBeCloseTo(4 / 6, 10);
+  });
+
+  it('Demo-Trooper Blast Padding rerolls only against Blast or Torrent, excluding sweeping', () => {
+    const demo = { save: 4, wounds: 8 };
+    const padding = [registry.defender.dt_blast_reroll];
+    const boltgun = parseWeapon(weapon({ name: 'Boltgun' }));
+    const flamer = parseWeapon(weapon({
+      name: 'Flamer', hit: 2, normal_dmg: 3, crit_dmg: 3, rules: ['Range 8"', 'Saturate', 'Torrent 2"'],
+    }));
+    const frag = parseWeapon(weapon({
+      name: 'Grenade launcher (frag)', normal_dmg: 2, crit_dmg: 4, rules: ['Blast 2"'],
+    }));
+    const sweeping = parseWeapon(weapon({
+      name: 'Hot-shot volley gun (sweeping)', rules: ['Piercing Crits 1', 'Torrent 1"'],
+    }));
+
+    expect(scoreShot(boltgun, demo, padding).dmgShare).toBeCloseTo(scoreShot(boltgun, demo).dmgShare, 10);
+    expect(scoreShot(flamer, demo, padding).dmgShare).toBeLessThan(scoreShot(flamer, demo).dmgShare);
+    expect(scoreShot(frag, demo, padding).dmgShare).toBeLessThan(scoreShot(frag, demo).dmgShare);
+    expect(scoreShot(sweeping, demo, padding).dmgShare).toBeCloseTo(scoreShot(sweeping, demo).dmgShare, 10);
+
+    const [, boltDef] = buildShootModels(boltgun, demo, padding, false);
+    const [, flamerDef] = buildShootModels(flamer, demo, padding, false);
+    const [, fragDef] = buildShootModels(frag, demo, padding, false);
+    const [, sweepDef] = buildShootModels(sweeping, demo, padding, false);
+    expect(boltDef.reroll).toBe(Ability.None);
+    expect(flamerDef.reroll).toBe(Ability.Balanced);
+    expect(fragDef.reroll).toBe(Ability.Balanced);
+    expect(sweepDef.reroll).toBe(Ability.None);
   });
 
   it('every defender effect in the data leaves the score between 0 and 1', () => {
