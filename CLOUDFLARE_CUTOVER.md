@@ -132,8 +132,8 @@ recommended setup when the Worker is the whole site:
 ## Rollback
 
 The Netlify site is **paused**, so `ktcalc.netlify.app` returns 404. Un-pause
-it first, then confirm whether Netlify reissues a certificate on resume before
-pointing `ktcalc.com` back:
+it first. Netlify issues a `ktcalc.com` certificate only after DNS points at
+the site, so confirm HTTPS in step 3 rather than on resume:
 
 0. Netlify → site **ktcalc** → un-pause (resume) the site, and check that
    <https://ktcalc.netlify.app/> loads the calculator instead of a 404. It
