@@ -52,11 +52,7 @@ describe('RuleDocPage', () => {
   });
 
   it('sets the /rules/combat/ title and description from what the page covers', async () => {
-    global.fetch = jest.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      text: () => Promise.resolve('# Combat Rules'),
-    }) as unknown as typeof fetch;
+    global.fetch = jest.fn().mockResolvedValue(markdownResponse('# Combat Rules')) as unknown as typeof fetch;
 
     renderDoc('COMBAT_RULES.md');
     await screen.findByTestId('md');
