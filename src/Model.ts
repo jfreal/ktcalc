@@ -7,6 +7,7 @@ import Die from "src/Die";
 
 export default class Model {
   public wounds: number; // fight and shoot-def
+  public woundLossCap: number; // shoot-def; 0 = no cap. Max wounds lost from one Shoot action
   public numDice: number; // all
   public diceStat: number; // all, bs/ws/save
   public normDmg: number; // fight and shoot-attack
@@ -46,6 +47,7 @@ export default class Model {
     this.lethal = 0;
     this.hardyx = 0;
     this.wounds = 12;
+    this.woundLossCap = 0;
     this.fnp = 0;
     this.fnpMinDmg = 0;
     this.saintlyRelics = 0;
