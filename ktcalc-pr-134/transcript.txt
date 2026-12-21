@@ -1,0 +1,25 @@
+ktcalc PR 134 verification transcript
+date: 2026-12-21T09:47:10Z
+
+== reproduce on main (before fix) ==
+workflow .github/workflows/test.yml line 50: npm run build
+GitHub job 156212134659 on 48bb7be: npm run build -> postbuild react-snap-ipv4.js -> crawled 16/16
+local npm run build: react-snap crawled 16/16; build/_redirects present
+
+== local tests on fix branch ==
+npm run lint: pass
+CI=true npm run testq: Test Suites: 3 skipped, 49 passed, 49 of 52 total; Tests: 5 skipped, 820 passed, 825 total
+npm run build:cloudflare: pass; prerender 14 routes; build/_redirects absent
+
+== verify-ktcalc ==
+.cursor/skills/verify-ktcalc/scripts/launch.sh: ready at http://127.0.0.1:4173/
+.cursor/skills/verify-ktcalc/scripts/doctor.sh: instance is worth driving
+.cursor/skills/verify-ktcalc/scripts/drive-shoot.mjs: PASS
+other mapped features (fight, share, matrix, help/rules): PASS
+.cursor/skills/verify-ktcalc/scripts/cleanup.sh: stopped dev server pid 2935
+
+== GitHub CI on PR 134 ==
+run 50772950774 job build 156679916335: success
+Build step: npm run build:cloudflare
+prerender: 14 route(s) written
+strip-netlify-redirects: removed build/_redirects (if present)
