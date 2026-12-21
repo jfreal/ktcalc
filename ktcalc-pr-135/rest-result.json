@@ -1,0 +1,118 @@
+{
+  "steps": [
+    {
+      "name": "matrix-before-copy",
+      "s1": "5",
+      "s2": "4",
+      "avgRow": "Avg3.832.26+1.575.043.29+1.756.334.43+1.907.685.66+2.01"
+    },
+    {
+      "name": "matrix-after-copy",
+      "s1": "5",
+      "s2": "5",
+      "avgCells": [
+        "Avg",
+        "3.83",
+        "3.83",
+        "0.00",
+        "5.04",
+        "5.04",
+        "0.00",
+        "6.33",
+        "6.33",
+        "0.00",
+        "7.68",
+        "7.68",
+        "0.00",
+        "9.08",
+        "9.08",
+        "0.00"
+      ],
+      "hasSv6": true
+    },
+    {
+      "name": "share",
+      "search": "?view=shoot&a1=5%3A3%3A3%3A4%3A0%3A0%3A0%3AX%3A0%3A0%3A0%3A0%3A0%3A&d1=3%3A12%3A0%3A0%3A0%3A0%3A0%3A0%3AX%3A%3A0&so1=1&a2=5%3A3%3A3%3A4%3A0%3A0%3A0%3AX%3A0%3A0%3A0%3A0%3A0%3A&d2=3%3A12%3A0%3A0%3A0%3A0%3A0%3A0%3AX%3A%3A0&so2=1",
+      "attacks": "5",
+      "s1": "5"
+    },
+    {
+      "name": "share-reload",
+      "attacks": "5",
+      "avg": "5.04",
+      "avgBeforeReload": "5.04"
+    },
+    {
+      "name": "help",
+      "h1": "How KT Calc works",
+      "shareButtons": []
+    },
+    {
+      "name": "fight-before",
+      "h1": "Kill Team 2024 Fight Calculator",
+      "fightCurrent": "page",
+      "aAttacks": "4",
+      "bAttacks": "4",
+      "remaining": [
+        "3.60",
+        "3.56"
+      ],
+      "hasFighterA": true,
+      "hasIncap": true
+    },
+    {
+      "name": "fight-after",
+      "aAttacks": "5",
+      "bAttacks": "4",
+      "remaining": [
+        "3.93",
+        "2.09"
+      ]
+    },
+    {
+      "name": "rules-combat",
+      "textHasHeading": true,
+      "loading": false,
+      "failed": false,
+      "href": "/rules/combat"
+    },
+    {
+      "name": "help-back",
+      "h1": "How KT Calc works"
+    },
+    {
+      "name": "matchups-kill1",
+      "gore": {
+        "team": "Goremonger",
+        "result": "0.0%"
+      },
+      "kasrkinVsOthersSample": [
+        {
+          "team": "Phobos Strike Team",
+          "result": "28.1%"
+        },
+        {
+          "team": "XV26 Stealth Battlesuits",
+          "result": "33.8%"
+        },
+        {
+          "team": "Celestian Insidiants",
+          "result": "34.5%"
+        },
+        {
+          "team": "Scout Squad",
+          "result": "35.2%"
+        },
+        {
+          "team": "Wrecka Krew",
+          "result": "34.3%"
+        }
+      ],
+      "zeroRows": [
+        "Goremonger"
+      ],
+      "nonZeroCount": 44
+    }
+  ],
+  "pass": true
+}

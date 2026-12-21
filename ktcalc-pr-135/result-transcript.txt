@@ -1,0 +1,34 @@
+Verify: PASS
+
+PR: https://github.com/jfreal/ktcalc/pull/135
+Branch: cursor/goremonger-shoot-wound-cap-63cc
+HEAD: 4286a39d9f2e84bb84224376fb32999aeb63a365
+
+Commands:
+- .cursor/skills/verify-ktcalc/scripts/launch.sh
+- .cursor/skills/verify-ktcalc/scripts/doctor.sh
+- .cursor/skills/verify-ktcalc/scripts/drive-shoot.mjs
+- node /tmp/drive-ktcalc-rest.mjs  (fight, comparison matrix, share link, help/rules, matchups kill-in-one)
+- .cursor/skills/verify-ktcalc/scripts/cleanup.sh
+- CI=true npx react-scripts test --watchAll=false --watch=false --testPathPattern=src/matchup/Matchup.test.ts
+- npm run testq
+- CI=true MATCHUP_OUT=/tmp/matchup.json npx react-scripts test --watchAll=false --testPathPattern=MatchupMatrix
+- node scripts/validate-matchups.js /tmp/kt-data.json.gz
+- CI=true npx react-scripts test --watchAll=false --watch=false --testPathPattern=src/matchup/MatchupAnalysis.test.ts
+
+Results:
+- doctor: instance is worth driving
+- drive-shoot: PASS (Attacks 4 -> 5, Average Damage 3.29 -> 5.04, Situation 2 stayed 3.29)
+- fight: PASS (Fighter A Attacks 4 -> 5, AvgRemainingWounds 3.60/3.56 -> 3.93/2.09, Fighter B Attacks stayed 4)
+- comparison matrix: PASS (copy made S2 Attacks 5 and Avg deltas 0.00; Sv 6+ appeared)
+- share link: PASS (a1 first field 5; reload restored Attacks 5 and Average Damage 5.04)
+- help/rules: PASS (How KT Calc works; Kill Team 2024 Combat Rules loaded)
+- matchups kill-in-one: PASS (Kasrkin vs Goremonger 0.0%; only zero row in that table)
+- Matchup.test.ts: 35 passed, 0 failed
+- npm run testq: Test Suites 3 skipped, 49 passed, 49 of 52; Tests 5 skipped, 823 passed, 828 total
+- MatchupMatrix harness: 1 passed, 0 failed
+- MatchupAnalysis.test.ts: 9 passed, 0 failed
+
+Finding tests:
+- Plasma vs 10-wound Goremonger: kill1 === 0, no damage outcome above 8
+- Heavy bolter vs Blood Herald still uses Hardy (dmgShare and kill2 lower with Hardy)
