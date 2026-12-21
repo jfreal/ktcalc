@@ -64,7 +64,7 @@ export const rulesDocs: DocLink[] = [
     title: 'Combat rules — defense & the shooting save sequence',
     href: '/rules/combat',
     blurb:
-      'Defense dice, saves, cover, Feel No Pain, Piercing, and Saintly Relics — how the shoot calculator resolves saves.',
+      'Defense dice, saves, cover, Indomitus, Feel No Pain, Piercing, and Saintly Relics — how the shoot calculator resolves saves.',
   },
   {
     title: 'Fight rules — how melee is resolved',
