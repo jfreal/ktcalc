@@ -1,0 +1,78 @@
+Verify: PASS
+PR: https://github.com/jfreal/ktcalc/pull/133
+Branch: cursor/restore-app-smoke-test-dd51
+Commit: 4c5d507
+
+== Finding test ==
+Command: CI=true npx react-scripts test --watchAll=false --testPathPattern=src/App.test.tsx
+Result: PASS
+Test Suites: 1 passed, 1 total
+Tests:       1 passed, 1 total
+Snapshots:   0 total
+
+== Full unit suite (run before opening the PR) ==
+Command: CI=true npm run testq
+Result: PASS
+Test Suites: 3 skipped, 49 passed, 49 of 52 total
+Tests:       5 skipped, 820 passed, 825 total
+Snapshots:   0 total
+
+== Lint ==
+Command: npx eslint src/App.test.tsx
+Result: PASS (exit 0)
+
+== verify-ktcalc launch ==
+Command: .cursor/skills/verify-ktcalc/scripts/launch.sh
+Result: verify-ktcalc: ready at http://127.0.0.1:4173/
+
+== doctor ==
+Command: .cursor/skills/verify-ktcalc/scripts/doctor.sh
+Result: instance is worth driving
+- pid 2946 alive
+- http://127.0.0.1:4173/ serving ktcalc shell
+- port 4173 owned by pid 2946
+- log reports a completed compile
+
+== shooting ==
+Command: .cursor/skills/verify-ktcalc/scripts/drive-shoot.mjs
+Result: verify-ktcalc drive-shoot: PASS
+before: h1=Kill Team 2024 Shooting Calculator attacks=4 avg=3.29 s2avg=3.29
+after:  h1=Kill Team 2024 Shooting Calculator attacks=5 avg=5.04 s2avg=3.29
+attacksStepped=true damageChanged=true situation2Unchanged=true
+
+== fighting ==
+Clicked a[aria-label="Kill Team Fight Calculator"]
+h1=Kill Team 2024 Fight Calculator
+Fighter A attacks 4->5
+Fighter A AvgRemainingWounds 3.60->3.93
+Fighter B attacks stayed 4
+Results showed FighterA, FighterB, Incapacitated, AvgRemainingWounds
+PASS
+
+== comparison matrix ==
+On shoot view, Situation 1 Attacks + once (5 vs 4)
+Copy From Situation 1 made Situation 2 Attacks 5
+Avg row deltas after copy: 0.00, 0.00, 0.00, 0.00
+Show Sv 6+ added Sv 6+ column group
+PASS
+
+== share link ==
+Situation 1 Attacks stepped to 5, clicked Add Share Params
+location.search=?view=shoot&a1=5%3A3%3A3%3A4%3A0%3A0%3A0%3AX%3A0%3A0%3A0%3A0%3A0%3A&d1=3%3A12%3A0%3A0%3A0%3A0%3A0%3A0%3AX%3A%3A0&so1=1&a2=4%3A3%3A3%3A4%3A0%3A0%3A0%3AX%3A0%3A0%3A0%3A0%3A0%3A&d2=3%3A12%3A0%3A0%3A0%3A0%3A0%3A0%3AX%3A%3A0&so2=1
+a1 first field=5
+reload restored Attacks=5 and Average Damage 5.04
+/help hid share buttons
+PASS
+
+== help and rules ==
+How it works link target=_blank
+/help h1=How KT Calc works
+/rules/combat heading=Kill Team 2024 Combat Rules
+not Loading… and not Could not load this document
+Back to How it works restored help h1
+PASS
+
+Counts:
+- App.test.tsx: 1 passed, 0 failed, 0 skipped
+- testq: 820 passed, 0 failed, 5 skipped
+- UI features: shooting, fighting, comparison matrix, share link, help/rules all PASS

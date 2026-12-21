@@ -1,0 +1,4 @@
+fight: PASS h1=Kill Team 2024 Fight Calculator A attacks 4->5 A wounds 3.60->3.93 A dmg undefined->undefined B attacks stayed 4
+matrix: PASS copy 5/4 -> 5/5; avg before="Avg	3.83	2.26	+1.57	5.04	3.29	+1.75	6.33	4.43	+1.90	7.68	5.66	+2.01" after="Avg	3.83	3.83	0.00	5.04	5.04	0.00	6.33	6.33	0.00	7.68	7.68	0.00"; deltas=["0.00","0.00","0.00","0.00"]; sv6="W | Sv 2+ | Sv 3+ | Sv 4+ | Sv 5+ | Sv 6+ | S1 | S2 | Δ | S1 | S2 | Δ | S1 | S2 | Δ | S1 | S2 | Δ | S1 | S2 | Δ"; deltasAreZero=true
+share: PASS search=?view=shoot&a1=5%3A3%3A3%3A4%3A0%3A0%3A0%3AX%3A0%3A0%3A0%3A0%3A0%3A&d1=3%3A12%3A0%3A0%3A0%3A0%3A0%3A0%3AX%3A%3A0&so1=1&a2=4%3A3%3A3%3A4%3A0%3A0%3A0%3AX%3A0%3A0%3A0%3A0%3A0%3A&d2=3%3A12%3A0%3A0%3A0%3A0%3A0%3A0%3AX%3A%3A0&so2=1 a1Attacks=5 reloadAttacks=5 avg 5.04==5.04 helpShareButtons=0
+help: PASS helpH1=How KT Calc works combat=Kill Team 2024 Combat Rules back=How KT Calc works
