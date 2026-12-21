@@ -1,19 +1,25 @@
 import React from 'react';
-import * as Test from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import { BrowserRouter } from 'react-router-dom';
+import App from 'src/App';
 
-//import App from 'src/App';
-//import { BrowserRouter } from 'react-router-dom';
+// App imports RuleDocPage, which imports react-markdown / remark-gfm. Those
+// packages are ESM and CRA's Jest does not transform them.
+jest.mock('react-markdown', () => ({
+  __esModule: true,
+  default: ({ children }: { children: React.ReactNode }) => <div data-testid="md">{children}</div>,
+}));
+jest.mock('remark-gfm', () => ({ __esModule: true, default: () => {} }));
 
-// for some reason, "// eslint-disable-next-line no-unused-vars" doesn't work;
-// I have to do a eslint-disable-next-line for all rules;
-// eslint-disable-next-line
-type RenderResult = Test.RenderResult<typeof Test.queries, HTMLElement>;
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+(global as unknown as { ResizeObserver: typeof ResizeObserverStub }).ResizeObserver = ResizeObserverStub;
 
-// test below is commented out because jest doesn't like the import of dice_sim
-// it('app renders without crashing', () => {
-//   Test.render(<BrowserRouter><App /></BrowserRouter>);
-// });
-
-it('dummy app render test because jest does not like the import of dice_sim', () => {
-  expect(true).toBe(true);
+it('app renders without crashing', () => {
+  render(<BrowserRouter><App /></BrowserRouter>);
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Kill Team 2024 Shooting Calculator');
+  expect(screen.queryByText('Something went wrong:')).toBeNull();
 });
