@@ -1,0 +1,37 @@
+PR: https://github.com/jfreal/ktcalc/pull/131
+Branch: cursor/combat-rules-indomitus-0d15
+Result: PASS
+
+CI=true npx react-scripts test --watchAll=false --testPathPattern=CombatRules
+Test Suites: 3 passed, 3 total
+Tests: 7 passed, 7 total
+Exit: 0
+
+.cursor/skills/verify-ktcalc/scripts/launch.sh
+verify-ktcalc: ready at http://127.0.0.1:4173/
+
+.cursor/skills/verify-ktcalc/scripts/doctor.sh
+verify-ktcalc doctor: instance is worth driving
+
+node .cursor/skills/verify-ktcalc/scripts/drive-shoot.mjs
+verify-ktcalc drive-shoot: PASS
+Situation 1 Attacks 4 -> 5
+Situation 1 Average Damage 3.29 -> 5.04
+Situation 2 Average Damage stayed 3.29
+
+Help and rules (features/help-and-rules.md) plus Indomitus wording
+/help h1: How KT Calc works
+Combat rules link: /rules/combat
+Help combat blurb includes Indomitus
+/rules/combat h1: Kill Team 2024 Combat Rules
+Loading: no
+Could not load this document: no
+Indomitus heading: present
+Two-fail retain wording: If you roll two or more fails, discard one of them to retain another as a normal success
+Last updated: December 2026
+Back to How it works returned h1: How KT Calc works
+verify-ktcalc drive-help-rules: PASS
+
+Situation 1 Indomitus checkbox (always visible)
+Before: unchecked, Average Damage 3.29 / Situation 2 3.29
+After tick: checked, Situation 1 Average Damage 2.64, Situation 2 stayed 3.29

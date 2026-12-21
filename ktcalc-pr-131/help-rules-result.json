@@ -1,0 +1,55 @@
+{
+  "feature": "help-and-rules",
+  "origin": "http://127.0.0.1:4173",
+  "pass": true,
+  "helpLink": {
+    "href": "/help",
+    "target": "_blank",
+    "text": "How it works (opens in a new tab)"
+  },
+  "helpH1": "How KT Calc works",
+  "combatLink": {
+    "href": "/rules/combat",
+    "text": "Combat rules — defense & the shooting save sequenceDefense dice, saves, cover, Indomitus, Feel No Pain, Piercing, and Saintly Relics — how the shoot calculator resolves saves.→"
+  },
+  "combat": {
+    "url": "/rules/combat",
+    "h1": "Kill Team 2024 Combat Rules",
+    "hasCombatHeading": true,
+    "loading": false,
+    "couldNotLoad": false,
+    "headings": [
+      "Defense Dice",
+      "Save Characteristic",
+      "Cover Saves",
+      "Removed Mechanics",
+      "Modified Mechanics",
+      "Indomitus",
+      "Obscured",
+      "Just a Scratch (Crits)",
+      "Just a Scratch (Normals)",
+      "Feel No Pain (FNP)",
+      "Saintly Relics",
+      "Curse of Rot"
+    ],
+    "hasIndomitusHeading": true,
+    "hasTwoFailRetain": true,
+    "lastUpdatedDecember": true
+  },
+  "helpH1AfterBack": "How KT Calc works",
+  "indomitus": {
+    "before": {
+      "present": true,
+      "checked": false,
+      "visible": true,
+      "s1Average": "3.29",
+      "s2Average": "3.29"
+    },
+    "after": {
+      "checked": true,
+      "s1Average": "2.64",
+      "s2Average": "3.29"
+    }
+  },
+  "failures": []
+}
