@@ -42,9 +42,9 @@
 - Share links carry it as `curse`.
 - Clicking a checkbox's text now ticks it (Shoot and Fight ability boxes, and the Advanced toggles). Before, only the box itself responded.
 
-## September 2026 - Cloudflare Workers deploy, side by side with Netlify
+## September 2026 - Cloudflare Workers deploy, cut over from Netlify
 
-- The site now also deploys to Cloudflare Workers static assets on every push to main, with a Preview URL on each pull request. Netlify still serves ktcalc.com until the DNS cutover in `CLOUDFLARE_CUTOVER.md`. No change to the app itself.
+- The site deploys to Cloudflare Workers static assets on every push to main, with a Preview URL on each pull request. Cloudflare serves ktcalc.com (cut over from Netlify on 2026-09-30). Netlify is paused and kept only as the rollback; see `CLOUDFLARE_CUTOVER.md`. No change to the app itself.
 
 ## September 2026 - Severe and Rending are optional
 
