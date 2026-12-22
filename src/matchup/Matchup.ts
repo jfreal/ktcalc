@@ -288,6 +288,7 @@ function applyAttackerEffectInPlace(p: WeaponProfile, type: string, params: any,
 export type Target = {
   save: number;
   wounds: number;
+  woundLossCap?: number; // max wounds lost from one Shoot; Goremonger Runes of Khorne is 8
 };
 
 function strongerReroll(current: Ability, wanted: Ability): Ability {
@@ -328,6 +329,7 @@ export function buildShootModels(
 {
   const p: WeaponProfile = { ...profile, abilities: [...profile.abilities] };
   const def = Model.basicDefender(target.save, target.wounds);
+  def.woundLossCap = target.woundLossCap ?? 0;
   let ignoreSaturate = false;
   let coverSaveBonus = 0;
 
@@ -445,6 +447,22 @@ export function oncePerBattle(effect: Effect): boolean {
   return /once[- ]per[- ]battle|once\/battle/i.test(`${effect.label} ${effect.note ?? ''}`);
 }
 
+// Fold every Shoot outcome above the cap into the cap. 0 means no cap.
+export function capShootWoundLoss(
+  damageToProb: Map<number, number>,
+  cap: number,
+): Map<number, number> {
+  if (cap <= 0) {
+    return damageToProb;
+  }
+  const capped = new Map<number, number>();
+  for (const [dmg, prob] of damageToProb) {
+    const lost = Math.min(dmg, cap);
+    capped.set(lost, (capped.get(lost) ?? 0) + prob);
+  }
+  return capped;
+}
+
 // One shot, averaged over the target being in cover and in the open.
 //
 // kill2 tracks whether a once-per-battle protection is still there for the second shot. A first
@@ -458,11 +476,11 @@ export function scoreShot(profile: WeaponProfile, target: Target, defenderEffect
   const wounds = target.wounds;
   for (const inCover of [false, true]) {
     const [atk, def] = buildShootModels(profile, target, defenderEffects, inCover);
-    const first = calcDmgProbs(atk, def);
+    const first = capShootWoundLoss(calcDmgProbs(atk, def), def.woundLossCap);
     let second = first;
     if (everyTurn.length < defenderEffects.length) {
       const [atk2, def2] = buildShootModels(profile, target, everyTurn, inCover);
-      second = calcDmgProbs(atk2, def2);
+      second = capShootWoundLoss(calcDmgProbs(atk2, def2), def2.woundLossCap);
     }
     // chance the first shot does nothing even unprotected: the protection survives it
     const unused = second === first ? 0 : (second.get(0) ?? 0);
@@ -615,7 +633,12 @@ export function buildFieldedTeam(
     return {
       id: op.id,
       count,
-      target: { save: op.save, wounds: op.wounds },
+      target: {
+        save: op.save,
+        wounds: op.wounds,
+        // Runes of Khorne: each Goremonger cannot lose more than 8 wounds from one Shoot.
+        ...(faction.id === 'goremonger' ? { woundLossCap: 8 } : {}),
+      },
       ranged: weapons.filter(w => !w.melee && !w.pointBlank),
       melee: melee ?? UNARMED,
       attackerEffects: onePerGroup(lookupEffects(op.attacker_effects, registry.attacker)),
@@ -718,7 +741,7 @@ export class MatchupScorer {
 
     // Many enemy operatives are the same target (same save, wounds and protections), so the
     // answer for this shooter is shared between them.
-    const targetKey = `|${defender.target.save}|${defender.target.wounds}|${defenderCards.map(e => e.id).join(',')}`;
+    const targetKey = `|${defender.target.save}|${defender.target.wounds}|${defender.target.woundLossCap ?? 0}|${defenderCards.map(e => e.id).join(',')}`;
     const cacheKey = `${attacker.id}|${scenario}${targetKey}|${defenderPloys.map(e => e?.id ?? '').join(',')}`;
     const cached = this.bestShotCache.get(cacheKey);
     if (cached) {

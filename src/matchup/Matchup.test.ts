@@ -20,6 +20,7 @@ import {
   attackerModel,
   buildFieldedTeam,
   buildShootModels,
+  capShootWoundLoss,
   effectAppliesToOperative,
   operativeWeapons,
   parseWeapon,
@@ -323,6 +324,43 @@ describe('scoreShot', () => {
     expect(sweepDef.reroll).toBe(Ability.None);
   });
 
+  it('a Goremonger cannot lose more than 8 wounds from one Shoot', () => {
+    const plasma = parseWeapon(weapon({
+      name: 'Plasma', atk: 4, hit: 3, normal_dmg: 5, crit_dmg: 6, rules: ['Lethal 5+', 'Piercing 1'],
+    }));
+    const goremonger = { save: 5, wounds: 10, woundLossCap: 8 };
+    const [atk, def] = buildShootModels(plasma, goremonger, [], false);
+    expect(def.woundLossCap).toBe(8);
+
+    const capped = capShootWoundLoss(calcDmgProbs(atk, def), def.woundLossCap);
+    expect([...capped.keys()].every(dmg => dmg <= 8)).toBe(true);
+    expect(capped.get(8)).toBeGreaterThan(0);
+
+    const score = scoreShot(plasma, goremonger);
+    expect(score.kill1).toBe(0);
+    // two capped shots can still reach 10 wounds
+    expect(score.kill2).toBeGreaterThan(0);
+    expect(score.dmgShare).toBeLessThan(scoreShot(plasma, { save: 5, wounds: 10 }).dmgShare);
+  });
+
+  it('Blood Herald still uses Hardy after the Shoot wound cap', () => {
+    const heavy = parseWeapon(weapon({
+      name: 'Heavy bolter (focused)', atk: 5, hit: 3, normal_dmg: 4, crit_dmg: 5,
+      rules: ['Heavy (Reposition only)', 'Piercing Crits 1'],
+    }));
+    const herald = { save: 5, wounds: 11, woundLossCap: 8 };
+    const hardy = [registry.defender.hardy];
+    const [, def] = buildShootModels(heavy, herald, hardy, false);
+    expect(def.has(Ability.JustAScratchNorms)).toBe(true);
+    expect(def.woundLossCap).toBe(8);
+
+    const withHardy = scoreShot(heavy, herald, hardy);
+    const without = scoreShot(heavy, herald);
+    expect(withHardy.kill1).toBe(0);
+    expect(withHardy.dmgShare).toBeLessThan(without.dmgShare);
+    expect(withHardy.kill2).toBeLessThan(without.kill2);
+  });
+
   it('every defender effect in the data leaves the score between 0 and 1', () => {
     for (const effect of Object.values(registry.defender)) {
       const score = scoreShot(parseWeapon(weapon({ rules: ['Piercing 1', 'Lethal 5+'] })), target, [effect]);
@@ -431,6 +469,18 @@ describe('fielded teams', () => {
         expect(limitedNames.has(o.melee.name)).toBe(false);
       }
     }
+  });
+
+  it('gives every fielded Goremonger the 8-wound Shoot cap', () => {
+    const faction = factions.find(f => f.id === 'goremonger')!;
+    const team = buildFieldedTeam(faction, fieldedTeams.goremonger.models, registry);
+    expect(team.operatives.length).toBeGreaterThan(0);
+    for (const operative of team.operatives) {
+      expect(operative.target.wounds).toBeGreaterThan(8);
+      expect(operative.target.woundLossCap).toBe(8);
+    }
+    const herald = team.operatives.find(o => o.id === 'gm-blood-herald')!;
+    expect(herald.defenderEffects.map(e => e.id)).toContain('hardy');
   });
 
   it('ploys only ever help the side that uses them', () => {
