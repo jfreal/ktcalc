@@ -84,6 +84,12 @@ lock a dice, which can still change one, and the worked examples.
 
 ## Defender Abilities
 
+### Indomitus
+Angels of Death Strategy ploy. Defense only. If you roll two or more fails, discard one of them to retain another as a normal success:
+- Any fail faces count, including after rerolls
+- The retained normal is locked, the same way a Punishing fail retention is, so Rending and NormsToCrits cannot promote it
+- One fail does nothing
+
 ### Obscured
 When the defender is obscured from the attacker:
 - All attacker crits are retained as normal successes instead
@@ -141,4 +147,4 @@ Plague Marines firefight ploy, used when a friendly PLAGUE MARINE is shooting or
 
 ---
 
-*Last updated: September 2026*
+*Last updated: December 2026*
