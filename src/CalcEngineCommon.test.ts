@@ -327,6 +327,17 @@ describe(Common.calcFinalDiceProb.name, () => {
     const actual = Common.calcFinalDiceProb(dieProbs, 1, 0, 2, Ability.None, 0, 0, 0, 0, both);
     expectClose(actual, pc * pf * pf * 3, 1, 1);
   });
+  // "You can discard one of them": the trigger is optional, and FailsToNorms may want both fails.
+  [Ability.CloseAssault, Ability.PuritySeal, Ability.Indomitus].forEach(ability => {
+    it(`${ability} declines when FailsToNorms 2 would rescue both fails {0c,0n,2f} => {0c,2n}`, () => {
+      const actual = Common.calcFinalDiceProb(dieProbs, 0, 0, 2, Ability.None, 0, 0, 2, 0, new Set([ability]));
+      expectClose(actual, pf * pf, 0, 2);
+    });
+    it(`${ability} still triggers when FailsToNorms has a third fail to rescue {0c,0n,3f} => {0c,2n}`, () => {
+      const actual = Common.calcFinalDiceProb(dieProbs, 0, 0, 3, Ability.None, 0, 0, 1, 0, new Set([ability]));
+      expectClose(actual, pf ** 3, 0, 2);
+    });
+  });
   it('mysticScryBuff with only a retained norm {0c,0n,0f,1n retained} => {0c,1n} (nothing it may retain)', () => {
     // crit-favored damage (3/8), but the lone norm is already retained and there is no fail to take.
     const actual = Common.calcFinalDiceProb(dieProbs, 0, 0, 0, Ability.None, 0, 1, 0, 0, justMysticScryBuff, 3, 8);

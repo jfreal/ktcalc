@@ -920,16 +920,37 @@ function resolveAfterPunishing(
   // normal is locked, the same way Punishing's retained normal is, so Rending cannot
   // promote it.
   // Close Assault (Imperial Navy Breachers) has the same wording for attack dice.
-  if (abilities.has(Ability.PuritySeal)
-    || abilities.has(Ability.Indomitus)
-    || abilities.has(Ability.CloseAssault)) {
-    if (fails >= 2) {
-      norms++;
-      retainedNorms++;
-      fails -= 2;
-    }
-  }
+  // It is optional too: discarding a fail that FailsToNorms would have rescued can cost a success.
+  const twoFailsTrigger = fails >= 2
+    && (abilities.has(Ability.PuritySeal)
+      || abilities.has(Ability.Indomitus)
+      || abilities.has(Ability.CloseAssault));
 
+  const resolve = (n: number, f: number, retained: number) => resolveAfterTwoFailsTrigger(
+    crits, n, f, retained, failsToNorms, normsToCrits, abilities, normDmg, critDmgPlusMwx, scoreHits);
+
+  const declined = resolve(norms, fails, retainedNorms);
+  if (!twoFailsTrigger) {
+    return declined;
+  }
+  const taken = resolve(norms + 1, fails - 2, retainedNorms + 1);
+  return preferDeclineWhenStrictlyBetter(taken, declined, normDmg, critDmgPlusMwx, scoreHits);
+}
+
+// Everything after the two-fails trigger (Purity Seal, Indomitus, Close Assault), factored out so
+// that decision can score both lines.
+function resolveAfterTwoFailsTrigger(
+  crits: number,
+  norms: number,
+  fails: number,
+  retainedNorms: number,
+  failsToNorms: number,
+  normsToCrits: number,
+  abilities: Set<Ability>,
+  normDmg: number,
+  critDmgPlusMwx: number,
+  scoreHits?: (crits: number, norms: number) => number,
+): { crits: number; norms: number } {
   const actualFailToNormPromotions = Math.min(failsToNorms, fails);
   norms += actualFailToNormPromotions;
   fails -= actualFailToNormPromotions;
