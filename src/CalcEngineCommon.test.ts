@@ -277,14 +277,9 @@ describe(Common.calcFinalDiceProb.name, () => {
   // A dice can only be retained once, so "retain a normal success as a critical success instead"
   // rules (the normsToCrits input, Rending) can't touch a norm that was already retained: cover
   // saves / Accurate (never rolled) or a Punishing fail retention. Rules worded as *changing* a
-  // success (Severe, Waaagh) still can, and spend a retained norm first so the rollable ones stay
+  // success (Severe) still can, and spend a retained norm first so the rollable ones stay
   // available for the retain-style promotions that follow.
   const justSevere = new Set<Ability>([Ability.Severe]);
-  const justWaaagh = new Set<Ability>([Ability.NormToCritIfAtLeastTwoNorms]);
-  const severeAndWaaagh = new Set<Ability>([Ability.Severe, Ability.NormToCritIfAtLeastTwoNorms]);
-  const severeWaaaghAndRending = new Set<Ability>([
-    Ability.Severe, Ability.NormToCritIfAtLeastTwoNorms, Ability.Rending,
-  ]);
   const punishingAndRending = new Set<Ability>([Ability.Punishing, Ability.Rending]);
 
   it('normsToCrits with accurate/cover: {0c,0n rolled,1n retained} => {0c,1n} (retained norm cannot be promoted)', () => {
@@ -313,42 +308,24 @@ describe(Common.calcFinalDiceProb.name, () => {
     const actual = Common.calcFinalDiceProb(dieProbs, 0, 1, 0, Ability.None, 0, 1, 0, 1, justSevere);
     expectClose(actual, pn, 2, 0);
   });
-  it('waaagh + normsToCrits: {0c,1n rolled,1n retained} => {2c,0n} (Waaagh promotes the retained norm)', () => {
-    // Same ordering as Severe: Waaagh promotes rather than retains, so it spends the retained norm
-    // and leaves the rolled one for normsToCrits.
-    const actual = Common.calcFinalDiceProb(dieProbs, 0, 1, 0, Ability.None, 0, 1, 0, 1, justWaaagh);
-    expectClose(actual, pn, 2, 0);
+  // Close Assault, same trigger as Purity Seal: two or more FAILS, however many successes there are.
+  const closeAssault = new Set<Ability>([Ability.CloseAssault]);
+  it('close assault {0c,1n,2f} => {0c,2n} (one success is enough: only the fails matter)', () => {
+    const actual = Common.calcFinalDiceProb(dieProbs, 0, 1, 2, Ability.None, 0, 0, 0, 0, closeAssault);
+    expectClose(actual, pn * pf * pf * 3, 0, 2);
   });
-  // Severe can fire only while no crit has been retained. Waaagh promotes a normal into a crit,
-  // so running it first spends Severe's only window. With 3+ normals, Severe first still leaves
-  // Waaagh two normals and both land. With exactly two, Severe would turn Waaagh off and the
-  // orders tie, so Waaagh stays first. A crit already in hand keeps Severe off either way.
-  it('waaagh + severe {0c,3n} => {2c,1n} (Severe before Waaagh, both fire)', () => {
-    const actual = Common.calcFinalDiceProb(dieProbs, 0, 3, 0, Ability.None, 0, 0, 0, 0, severeAndWaaagh);
-    expectClose(actual, pn * pn * pn, 2, 1);
+  it('close assault {1c,1n,1f} => {1c,1n} (one fail does nothing)', () => {
+    const actual = Common.calcFinalDiceProb(dieProbs, 1, 1, 1, Ability.None, 0, 0, 0, 0, closeAssault);
+    expectClose(actual, pc * pn * pf * 6, 1, 1);
   });
-  it('waaagh + severe {0c,4n} => {2c,2n} (Severe before Waaagh, both fire)', () => {
-    const actual = Common.calcFinalDiceProb(dieProbs, 0, 4, 0, Ability.None, 0, 0, 0, 0, severeAndWaaagh);
-    expectClose(actual, pn * pn * pn * pn, 2, 2);
+  it('close assault {0c,0n,4f} => {0c,1n} (happens once)', () => {
+    const actual = Common.calcFinalDiceProb(dieProbs, 0, 0, 4, Ability.None, 0, 0, 0, 0, closeAssault);
+    expectClose(actual, pf ** 4, 0, 1);
   });
-  it('waaagh + severe {0c,2n} => {1c,1n} (either order; Waaagh stays first)', () => {
-    const actual = Common.calcFinalDiceProb(dieProbs, 0, 2, 0, Ability.None, 0, 0, 0, 0, severeAndWaaagh);
-    expectClose(actual, pn * pn, 1, 1);
-  });
-  it('waaagh + severe {1c,2n} => {2c,1n} (a crit already retained keeps Severe off)', () => {
-    const actual = Common.calcFinalDiceProb(dieProbs, 1, 2, 0, Ability.None, 0, 0, 0, 0, severeAndWaaagh);
-    expectClose(actual, pc * pn * pn * 3, 2, 1);
-  });
-  // Positive controls for the order choice. These already hold on main: Waaagh plus Rending
-  // reaches the same counts. They fail if Severe-first forgets to block Rending, or if Severe
-  // runs first on exactly two normals and turns both Waaagh and Rending off.
-  it('waaagh + severe + rending {0c,3n} => {2c,1n} (Severe blocks Rending; Waaagh still fires)', () => {
-    const actual = Common.calcFinalDiceProb(dieProbs, 0, 3, 0, Ability.None, 0, 0, 0, 0, severeWaaaghAndRending);
-    expectClose(actual, pn * pn * pn, 2, 1);
-  });
-  it('waaagh + severe + rending {0c,2n} => {2c,0n} (Waaagh first, then Rending; Severe stays off)', () => {
-    const actual = Common.calcFinalDiceProb(dieProbs, 0, 2, 0, Ability.None, 0, 0, 0, 0, severeWaaaghAndRending);
-    expectClose(actual, pn * pn, 2, 0);
+  it('close assault + rending {1c,0n,2f} => {1c,1n} (the retained normal cannot be promoted)', () => {
+    const both = new Set<Ability>([Ability.CloseAssault, Ability.Rending]);
+    const actual = Common.calcFinalDiceProb(dieProbs, 1, 0, 2, Ability.None, 0, 0, 0, 0, both);
+    expectClose(actual, pc * pf * pf * 3, 1, 1);
   });
   it('mysticScryBuff with only a retained norm {0c,0n,0f,1n retained} => {0c,1n} (nothing it may retain)', () => {
     // crit-favored damage (3/8), but the lone norm is already retained and there is no fail to take.
@@ -481,12 +458,6 @@ describe(Common.calcFinalDiceProb.name, () => {
   it('severe + rending {0c,2n} => {0c,2n} at 5/3 (decline Severe; Rending has no crit)', () => {
     const actual = Common.calcFinalDiceProb(dieProbs, 0, 2, 0, Ability.None, 0, 0, 0, 0, severeAndRending, 5, 3);
     expectClose(actual, pn * pn, 0, 2);
-  });
-  it('waaagh + severe {0c,3n} => {1c,2n} at 5/3 (declining Severe leaves the better Waaagh line)', () => {
-    // Take: Severe then Waaagh = {2c,1n}=11, and that line blocks Rending. Decline: Waaagh
-    // only = {1c,2n}=13. Severe is optional, so the decline wins.
-    const actual = Common.calcFinalDiceProb(dieProbs, 0, 3, 0, Ability.None, 0, 0, 0, 0, severeAndWaaagh, 5, 3);
-    expectClose(actual, pn * pn * pn, 1, 2);
   });
   it('severe {0c,1n} => {1c,0n} when one cover save and Piercing Crits 1 beat the raw normal', () => {
     // Raw decline is 5 and the take is 3. The cover blocks that normal (0 through) while the

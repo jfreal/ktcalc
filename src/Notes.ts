@@ -52,11 +52,13 @@ export const NormsToCrits = new Note(
   `NormsToCrits`,
   `How many normal successes can be retained as critical successes instead. Because a dice can only be retained once, `
     + `this cannot promote a success that was already retained rather than rolled: cover saves, Accurate, or a Punishing `
-    + `fail retention. Rules worded as *changing* a success (Severe, Waaagh) are modeled separately and can take those.`,
+    + `fail retention. Rules worded as *changing* a success (Severe) are modeled separately and can take those.`,
 );
-export const CloseAssault2021 = new Note(
-  `CloseAssault2021`,
-  `If you have two or more successes, promote a fail to a normal success.  Imperial Navy Breachers strategic ploy.`,
+export const CloseAssault = new Note(
+  `CloseAssault`,
+  `Imperial Navy Breachers strategy ploy. If you roll two or more fails, discard one of them to retain another as a `
+    + `normal success. Assumes the target is within 3". The ploy also adds 1 to both Dmg stats of Navis shotguns: `
+    + `raise the damage inputs yourself for those.`,
 );
 export const Rending = new Note(
   `Rending`,
@@ -98,12 +100,13 @@ export const CoverCritSaves = new Note(
   `How many saves can be automatically retained as a critical success. High enough APx/Px can limit these auto-saves.`,
 );
 export const JustAScratch2021 = new Note(
-  `JaS (Crits)`,
-  `Just a Scratch (JaS): Ignore damage from one attack die, choosing whichever die saves the most damage.`,
+  `JaS 2021 (Any)`,
+  `Just a Scratch (JaS), KT2021 wording: ignore damage from one attack die, crit or normal, choosing whichever die `
+    + `saves the most damage. The current Kommandos and Wrecka Krew rule ignores Normal Dmg only: use JaS (Normals).`,
 );
 export const JustAScratchNorms = new Note(
   `JaS (Normals)`,
-  `Just a Scratch (JaS): Ignore damage from one normal hit only (cannot ignore crits).`,
+  `Just a Scratch (JaS), current Kommandos and Wrecka Krew rule: ignore damage from one normal hit only (cannot ignore crits).`,
 );
 export const PuritySeal = new Note(
   `PuritySeal`,
@@ -134,8 +137,8 @@ export const CurseOfRot = new Note(
   `Curse of Rot`,
   `Plague Marines firefight ploy, used when a PLAGUE MARINE is shooting or fighting. Tick it on the Plague Marine. ` +
   `Each 3 the enemy rolls on its attack or defence dice is a fail it can't re-roll, and deals 1 damage to that ` +
-  `enemy. Shoot (Plague Marine attacking): the defender's 3s fail and add 1 damage each (Feel No Pain applies, ` +
-  `Saintly Relics doesn't). The defender always rolls its defence dice, even when no attack dice hit, so this ` +
+  `enemy. Shoot (Plague Marine attacking): the defender's 3s fail and add 1 damage each (too little for a Feel No ` +
+  `Pain roll, and Saintly Relics doesn't apply). The defender always rolls its defence dice, even when no attack dice hit, so this ` +
   `damage doesn't depend on the weapon's damage or how many dice hit, except that a retained crit with Piercing ` +
   `Crits means fewer defence dice, and so fewer chances to roll a 3. Fight: the other fighter's 3s fail and deal 1 damage each ` +
   `before any strike. Only the first roll counts: a 3 on a re-roll is an ordinary result. Assumes the range ` +
@@ -147,13 +150,13 @@ export const HardyX = new Note(
 );
 export const FeelNoPain = new Note(
   `FeelNoPain`,
-  `FNP is the category of abilities where just before damage is actually resolved, you roll a die for each successful hit (strike) whose own attack damage is positive. On a roll at or above the threshold, that hit's damage is reduced by 1. Devastating (MWx) is not attack-dice damage, so a die a save already blocked gets no roll.`,
+  `FNP is the category of abilities where just before damage is actually resolved, you roll a die for each successful hit (strike) that inflicts 3 or more damage. Smaller hits get no roll: that is how Disgustingly Resilient and every other current rule of this kind is worded. On a roll at or above the threshold, that hit's damage is reduced by 1. Devastating (MWx) is not attack-dice damage, so a die a save already blocked gets no roll.`,
 );
 export const SaintlyRelics = new Note(
   `Saintly Relics`,
   `Whenever an attack dice would inflict damage, roll one D6 ("1D6"), or two D6 if the operative is INSPIRING ("2D6"); ` +
-  `if any result is a 6, ignore all of that attack dice's damage. At most one attack dice is ignored per action and ` +
-  `two per battle; a failed roll doesn't use up either cap. Both calculators target the highest-damage hit (crits before ` +
+  `if any result is a 6, ignore all of that attack dice's damage. At most one attack dice is ignored per turning point ` +
+  `and two per battle, and each Round counts as its own turning point; a failed roll doesn't use up either cap. Both calculators target the highest-damage hit (crits before ` +
   `norms): Shoot does this exactly, and over multiple Rounds the two-per-battle cap is enforced across the battle; Fight ` +
   `spends the ignore on a strike only when no larger strike is still pending. ` +
   `Note: mortal (MWx) damage is never ignored, matching Just a Scratch.`,
@@ -172,12 +175,11 @@ export const Shock = new Note(
 );
 export const NicheAbility = new Note(
   `NicheAbility`,
-  `CloseAssault is Imperial Navy Breachers strategic ploy; if you have two or more successes, promote a fail to a normal success.`
-    + `  Dueller2021 is Intercession Squad chapter tactic; each crit parry discards additional 1 norm success of opponent.`
+  `CloseAssault is Imperial Navy Breachers strategy ploy; if you roll two or more fails, discard one to retain another as a normal success.`
+    + `  Dueller is Angels of Death chapter tactic; each normal success can also parry a crit (not against Brutal).`
+    + `  MurderousEntrance is a Void-Dancer Troupe firefight ploy; after your first strike, immediately strike again with a normal success, or a crit if you have no normals. In-game it needs a Charge this activation and only works when fighting, not retaliating.`
     + `  Hammerhand2021 is Grey Knights psychic power; first strike deals +1 dmg.`
-    + `  StormShield2021 is a Custodes ability; each parry discards two successes of opponent instead of 1.`
-    + `  Waaagh2021 is Kommandos strategic ploy; if you have two or more normal successes, promote a norm to a crit.`
-    + `  MurderousEntrance2021 is a Void Troupe tactical ploy to strike again after a crit strike.`
+    + `  StormShield2021 is a Custodes ability; each parry discards two successes of opponent instead of 1. The current Shield weapon rule works the same way.`
 );
 export const Duelist = new Note(
   `Duelist/PreParry`,

@@ -669,7 +669,8 @@ const MatchupPage: React.FC = () => {
               <strong>Data.</strong> Operative statlines, weapons and abilities come from{' '}
               <a href={results.source.repo} target="_blank" rel="noopener noreferrer">
                 Ballistica Imperialis<span className="sr-only"> (opens in a new tab)</span>
-              </a>, used with permission.
+              </a>, used with permission, and were corrected against the official team rules on Warhammer
+              Community (the 2 December 2026 update).
             </li>
             <li>
               <strong>Fielded teams.</strong> Each team is scored as one typical list: named operatives and how many

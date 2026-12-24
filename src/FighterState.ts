@@ -14,7 +14,7 @@ export default class FighterState {
   public hasStruck: boolean;
   public hasCritStruck: boolean;
   public normScratchUsed: boolean; // JaS (Normals): whether this fighter's norm-only scratch is spent
-  public relicUsed: boolean; // SaintlyRelics: whether this fighter's once-per-action ignore is spent
+  public relicUsed: boolean; // SaintlyRelics: whether this fighter's once-per-turning-point ignore is spent (each round is its own turning point)
   public relicIgnoresUsed: number; // SaintlyRelics: ignores spent so far this battle (capped per battle)
   public hasDuelistParried: boolean; // Duelist: whether this fighter's once-per-fight free parry is spent
   public rng: RngFunction | null;
@@ -57,7 +57,7 @@ export default class FighterState {
   }
 
   // relicWorthy: whether this strike is the biggest one still coming, so it's worth spending the
-  // single per-action SaintlyRelics ignore on now (vs saving it for a larger pending strike).
+  // single SaintlyRelics ignore of this turning point on now (vs saving it for a larger pending strike).
   public applyDmg(dmg: number, relicWorthy: boolean = true) {
     // Lookahead clones run in estimate mode: damage prevention is applied as its EXPECTED value
     // instead of rolled. Rolling inside an estimate needs an rng, and either choice there is bad -
@@ -97,7 +97,7 @@ export default class FighterState {
       relicSurvivalProb -= this.estimateRelicAvailProb * ignoreProb;
       this.estimateRelicAvailProb *= 1 - ignoreProb;
     }
-    if (this.profile.usesFnp()) {
+    if (this.profile.usesFnp() && this.profile.fnpAppliesTo(dmg)) {
       // one roll per strike, each success shaving 1 damage
       dmg = Math.max(0, dmg - (7 - this.profile.fnp) / 6);
     }
@@ -110,7 +110,7 @@ export default class FighterState {
 
   private rollFnp(dmg: number): number {
     // FNP rolls once per strike; on success, reduce that strike's damage by 1
-    if (dmg <= 0) return dmg;
+    if (!this.profile.fnpAppliesTo(dmg)) return dmg;
     const fnpThreshold = this.profile.fnp;
     const roll = Math.floor(this.rng!() * 6) + 1; // roll 1-6
     return roll >= fnpThreshold ? dmg - 1 : dmg;
@@ -160,33 +160,33 @@ export default class FighterState {
     return this.possibleDmg(this.crits, this.norms);
   }
 
-  public nextDmg(): number {
-    let dmg = 0;
-
-    if (this.crits > 0) {
-      dmg += this.profile.critDmg;
-
-      // The follow-up is another crit only while a second crit is still in hand.
-      // Otherwise it spends a normal, and only if one remains. Hammerhand is the
-      // first strike only, added once below.
-      if (this.profile.has(Ability.MurderousEntrance2021) && !this.hasCritStruck) {
-        if (this.crits > 1) {
-          dmg += this.profile.critDmg;
-        }
-        else if (this.norms > 0) {
-          dmg += this.profile.normDmg;
-        }
-      }
-    }
-    else if (this.norms > 0) {
-      dmg += this.profile.normDmg;
-    }
-
-    dmg += this.hammerhandDmg();
-    return dmg;
+  // Raw damage of the action that starts by striking with that die: the strike itself,
+  // Hammerhand on a first strike, and a Murderous Entrance follow-up. The caller must hold the die.
+  public strikeDmg(choice: FightChoice.CritStrike | FightChoice.NormStrike): number {
+    const isCrit = choice === FightChoice.CritStrike;
+    const dmg = (isCrit ? this.profile.critDmg : this.profile.normDmg) + this.hammerhandDmg();
+    const followUp = this.murderousEntranceFollowUp(
+      this.crits - (isCrit ? 1 : 0), this.norms - (isCrit ? 0 : 1));
+    if (followUp === null) return dmg;
+    return dmg + (followUp === FightChoice.CritStrike ? this.profile.critDmg : this.profile.normDmg);
   }
 
-  public nextStrike(): FightChoice {
+  // Murderous Entrance: after the first strike, immediately strike again with a normal success, or
+  // with a crit if there are none. crits/norms are the successes left after that first strike.
+  public murderousEntranceFollowUp(
+    crits: number,
+    norms: number,
+  ): FightChoice.CritStrike | FightChoice.NormStrike | null {
+    if (!this.profile.has(Ability.MurderousEntrance) || this.hasStruck) return null;
+    if (norms > 0) return FightChoice.NormStrike;
+    return crits > 0 ? FightChoice.CritStrike : null;
+  }
+
+  public nextDmg(): number {
+    return this.successes() > 0 ? this.strikeDmg(this.nextStrike()) : 0;
+  }
+
+  public nextStrike(): FightChoice.CritStrike | FightChoice.NormStrike {
     return this.crits > 0 ? FightChoice.CritStrike : FightChoice.NormStrike;
   }
 

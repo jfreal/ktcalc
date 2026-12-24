@@ -64,15 +64,17 @@ This is the heart of the order-of-operations questions.
 
 | Parry die | Can cancel |
 |-----------|-----------|
-| **Normal parry** | one enemy **normal** success only |
+| **Normal parry** | one enemy **normal** success only (a crit too with Dueller) |
 | **Crit parry**   | one enemy **crit**, or if none, one enemy **normal** |
 
-Key consequence: **a normal success cannot parry a crit.** If your only remaining die is a
+Key consequence: **a normal success cannot parry a crit** (unless you have Dueller). If your only remaining die is a
 crit and the enemy holds only normals, the enemy cannot parry it.
 
 Modifiers:
 - **Storm Shield** — each parry cancels **2** successes instead of 1 (`cancelsPerParry()`).
-- **Dueller** — a crit parry cancels one enemy crit **and** one enemy normal (or two normals).
+- **Dueller** (Angels of Death chapter tactic) — each of your **normal** successes can parry an enemy **crit**.
+  It takes a crit before a normal, and `wiseParry` spends normals first so your crits are saved for strikes.
+  It does not work against Brutal, and a crit parry still cancels only one success.
 - **Brutal** (on the enemy weapon) — the enemy's normal successes **cannot be parried at all**;
   only a crit parry can cancel them, and norm-vs-norm parry is disallowed.
 
@@ -83,6 +85,11 @@ Modifiers:
 When a fighter decides to **strike**, the **default** is to spend a **crit first** if it has
 one, otherwise a normal (`FighterState.nextStrike`). Striking crit-first front-loads your
 biggest die, which matters when you might not survive to spend every success.
+
+**Murderous Entrance** (Void-Dancer Troupe firefight ploy): after your **first strike**, if the enemy is
+still up, you immediately strike again with a **normal** success, or with a crit if you have no
+normals. Once per round. It is optional, so the calculator declines it when striking twice would only
+make the enemy parry and leave your fighter worse off for its strategy. In-game it needs a Charge this activation and does not work when retaliating.
 
 When you hold **both** a crit and a normal, `preferredStrikeChoice` **simulates both orders**
 against the enemy's actual strategy and keeps the one that better serves the chooser's goal

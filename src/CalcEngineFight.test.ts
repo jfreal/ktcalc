@@ -58,8 +58,8 @@ describe('calcDieChoice lookahead does not consume rng draws', () => {
     let draws = 0;
     const rng = () => { draws++; return 0.5; };
     // fnp gives the lookahead's resolveFight a reason to roll, so a leak shows up as draws > 0
-    const chooserProfile = new Model(2, 2, 1, 2).setProp('wounds', 6).setProp('fnp', 4);
-    const enemyProfile = new Model(2, 2, 1, 2).setProp('wounds', 6).setProp('fnp', 4);
+    const chooserProfile = new Model(2, 2, 3, 4).setProp('wounds', 6).setProp('fnp', 4);
+    const enemyProfile = new Model(2, 2, 3, 4).setProp('wounds', 6).setProp('fnp', 4);
     const chooser = new FighterState(chooserProfile, 1, 1, strategy, 6, false, false, rng);
     const enemy = new FighterState(enemyProfile, 1, 1, FightStrategy.Strike, 6, false, false, rng);
     return { chooser, enemy, draws: () => draws };
@@ -276,13 +276,17 @@ describe(calcParryForLastEnemySuccessThenKillEnemy.name, () => {
     expect(calcParryForLastEnemySuccessThenKillEnemy(guy99Storm, newFighterState(0, 2))).toBe(FightChoice.NormParry);
     expect(calcParryForLastEnemySuccessThenKillEnemy(guy99Storm, newFighterState(1, 2))).toBe(null);
   });
-  it('crit parry with Dueller', () => {
+  it('parry with Dueller', () => {
     const guy99Dueller = newFighterState(9, 9);
     guy99Dueller.profile.abilities.add(Ability.Dueller);
-    expect(calcParryForLastEnemySuccessThenKillEnemy(guy99Dueller, newFighterState(2, 0))).toBe(null);
-    expect(calcParryForLastEnemySuccessThenKillEnemy(guy99Dueller, newFighterState(1, 1))).toBe(FightChoice.CritParry);
-    expect(calcParryForLastEnemySuccessThenKillEnemy(guy99Dueller, newFighterState(0, 2))).toBe(FightChoice.CritParry);
-    expect(calcParryForLastEnemySuccessThenKillEnemy(guy99Dueller, newFighterState(1, 2))).toBe(null);
+    expect(calcParryForLastEnemySuccessThenKillEnemy(guy99Dueller, newFighterState(1, 0))).toBe(FightChoice.NormParry);
+    expect(calcParryForLastEnemySuccessThenKillEnemy(guy99Dueller, newFighterState(0, 1))).toBe(FightChoice.NormParry);
+    // one parry can no longer clear two successes
+    expect(calcParryForLastEnemySuccessThenKillEnemy(guy99Dueller, newFighterState(1, 1))).toBe(null);
+    // Brutal: the normal can't block, so it takes the crit
+    const brutal = newFighterState(1, 0);
+    brutal.profile.abilities.add(Ability.Brutal);
+    expect(calcParryForLastEnemySuccessThenKillEnemy(guy99Dueller, brutal)).toBe(FightChoice.CritParry);
   });
   it('HalfDamageFirstStrike enemy: lookahead must account for halved post-parry strike', () => {
     // chooser: 2 crits @ critDmg 3. enemy: 1 crit. CritParry leaves chooser 1 crit.
@@ -545,7 +549,7 @@ describe(calcDieChoice.name + ', lethal strike respects damage prevention', () =
     // Pricing the bonus as another crit (4) skips the lethal check. Parrying spends the
     // normal and leaves a 2-damage crit, which also fails the parry-then-kill check.
     const chooser = newFighterState(1, 1, 10, FightStrategy.Parry,
-      new Set<Ability>([Ability.MurderousEntrance2021]));
+      new Set<Ability>([Ability.MurderousEntrance]));
     chooser.profile.critDmg = 2;
     chooser.profile.normDmg = 5;
     const enemy = newFighterState(0, 1, 6, FightStrategy.Strike);
@@ -559,19 +563,23 @@ describe(calcDieChoice.name + ', lethal strike respects damage prevention', () =
   });
 
   it('prices a Murderous Entrance bonus as the die that is actually spent', () => {
-    const withBonus = (crits: number, norms: number, critStruck = false) => {
+    const withBonus = (crits: number, norms: number, struck = false) => {
       const chooser = newFighterState(crits, norms, 10, FightStrategy.Parry,
-        new Set<Ability>([Ability.MurderousEntrance2021]));
+        new Set<Ability>([Ability.MurderousEntrance]));
       chooser.profile.critDmg = 2;
       chooser.profile.normDmg = 5;
-      chooser.hasCritStruck = critStruck;
+      chooser.hasStruck = struck;
       return chooser;
     };
 
-    // A second crit is the follow-up, not the fatter normal.
-    expect(withBonus(2, 1).nextDmg()).toBe(4);
+    // "another of your normal successes ... or one of your critical successes if there are none"
+    expect(withBonus(2, 1).nextDmg()).toBe(7);
+    expect(withBonus(2, 0).nextDmg()).toBe(4);
+    expect(withBonus(0, 2).nextDmg()).toBe(10);
+    expect(withBonus(1, 1).strikeDmg(FightChoice.NormStrike)).toBe(7);
     // No second success: the ploy does not invent a die.
     expect(withBonus(1, 0).nextDmg()).toBe(2);
+    expect(withBonus(0, 0).nextDmg()).toBe(0);
     // Already spent: no further bonus.
     expect(withBonus(1, 1, true).nextDmg()).toBe(2);
     // Hammerhand stays on the first strike: 2 + 1 + bonus normal 5.
@@ -582,7 +590,7 @@ describe(calcDieChoice.name + ', lethal strike respects damage prevention', () =
 
   it('Parry still parries when the Murderous Entrance bonus normal is not lethal', () => {
     const chooser = newFighterState(1, 1, 10, FightStrategy.Parry,
-      new Set<Ability>([Ability.MurderousEntrance2021]));
+      new Set<Ability>([Ability.MurderousEntrance]));
     chooser.profile.critDmg = 2;
     chooser.profile.normDmg = 5;
     const enemy = newFighterState(0, 1, 8, FightStrategy.Strike);
@@ -655,7 +663,8 @@ describe(calcDieChoice.name + ', lethal strike respects damage prevention', () =
 
   it('estimates a potentially lethal strike without consuming rng or changing live state', () => {
     const chooser = newFighterState(1, 0, 10, FightStrategy.Parry);
-    const enemy = newFighterState(2, 0, 2);
+    chooser.profile.critDmg = 3; // big enough for a Feel No Pain roll
+    const enemy = newFighterState(2, 0, 3);
     enemy.profile.fnp = 4;
     const rng = jest.fn(() => 0.5);
     chooser.rng = rng;
@@ -1073,7 +1082,7 @@ describe(resolveDieChoice.name + ': basic, shock, storm shield, hammerhand, duel
     expect(enemy.norms).toBe(origEnemyNorms);
     expect(enemy.currentWounds).toBe(finalWounds);
   });
-  it('CritParry with StormShield or Dueller to cancel 1 enemy crit & 1 enemy norm', () => {
+  it('CritParry with StormShield to cancel 1 enemy crit & 1 enemy norm', () => {
     const chooser = makeChooser(Ability.StormShield2021);
     const enemy = newFighterState(1, origEnemyNorms, finalWounds);
 
@@ -1109,41 +1118,71 @@ describe(resolveDieChoice.name + ': basic, shock, storm shield, hammerhand, duel
     expect(enemy.norms).toBe(origEnemyNorms - 2);
     expect(enemy.currentWounds).toBe(finalWounds);
   });
-  it('CritParry with Dueller to cancel 1 enemy crit and 1 enemy norm', () => {
+  it('CritParry with Dueller cancels just one enemy crit', () => {
     const chooser = makeChooser(Ability.Dueller);
     const enemy = makeEnemy();
 
     resolveDieChoice(FightChoice.CritParry, chooser, enemy);
-    expect(chooser.crits).toBe(origChooserCrits - 1);
-    expect(chooser.norms).toBe(origChooserNorms);
-    expect(chooser.currentWounds).toBe(finalWounds);
-    expect(enemy.crits).toBe(origEnemyCrits - 1);
-    expect(enemy.norms).toBe(origEnemyNorms - 1);
-    expect(enemy.currentWounds).toBe(finalWounds);
+    expect([chooser.crits, chooser.norms]).toEqual([origChooserCrits - 1, origChooserNorms]);
+    expect([enemy.crits, enemy.norms]).toEqual([origEnemyCrits - 1, origEnemyNorms]);
   });
-  it('CritParry with Dueller to cancel 2 enemy norms (because no enemy crits)', () => {
-    const chooser = makeChooser(Ability.Dueller);
-    const enemy = newFighterState(0, origEnemyNorms, finalWounds);
-
-    resolveDieChoice(FightChoice.CritParry, chooser, enemy);
-    expect(chooser.crits).toBe(origChooserCrits - 1);
-    expect(chooser.norms).toBe(origChooserNorms);
-    expect(chooser.currentWounds).toBe(finalWounds);
-    expect(enemy.crits).toBe(0);
-    expect(enemy.norms).toBe(origEnemyNorms - 2);
-    expect(enemy.currentWounds).toBe(finalWounds);
-  });
-  it('NormParry with Dueller to cancel 1 enemy norm', () => {
+  it('NormParry with Dueller cancels an enemy crit first', () => {
     const chooser = makeChooser(Ability.Dueller);
     const enemy = makeEnemy();
 
     resolveDieChoice(FightChoice.NormParry, chooser, enemy);
-    expect(chooser.crits).toBe(origChooserCrits);
-    expect(chooser.norms).toBe(origChooserNorms - 1);
-    expect(chooser.currentWounds).toBe(finalWounds);
-    expect(enemy.crits).toBe(origEnemyCrits);
-    expect(enemy.norms).toBe(origEnemyNorms - 1);
-    expect(enemy.currentWounds).toBe(finalWounds);
+    expect([chooser.crits, chooser.norms]).toEqual([origChooserCrits, origChooserNorms - 1]);
+    expect([enemy.crits, enemy.norms]).toEqual([origEnemyCrits - 1, origEnemyNorms]);
+  });
+  it('NormParry with Dueller cancels an enemy norm when there is no crit', () => {
+    const chooser = makeChooser(Ability.Dueller);
+    const enemy = newFighterState(0, origEnemyNorms, finalWounds);
+
+    resolveDieChoice(FightChoice.NormParry, chooser, enemy);
+    expect([chooser.crits, chooser.norms]).toEqual([origChooserCrits, origChooserNorms - 1]);
+    expect([enemy.crits, enemy.norms]).toEqual([0, origEnemyNorms - 1]);
+  });
+  it('Dueller parries a crit with a normal and saves its own crit, but not against Brutal', () => {
+    const dueller = new Set([Ability.Dueller]);
+    const chooser = newFighterState(1, 1, 10, FightStrategy.Parry, dueller);
+    expect(wiseParry(chooser, newFighterState(2, 0, 20))).toBe(FightChoice.NormParry);
+
+    const brutal = newFighterState(2, 0, 20, FightStrategy.Strike, new Set([Ability.Brutal]));
+    expect(wiseParry(chooser, brutal)).toBe(FightChoice.CritParry);
+    expect(wiseParry(newFighterState(0, 1, 10, FightStrategy.Parry, dueller), brutal)).toBe(FightChoice.NormStrike);
+  });
+  it('MurderousEntrance follows a normal strike too, and only the first strike', () => {
+    const chooser = newFighterState(1, 3, 10, FightStrategy.Strike, new Set([Ability.MurderousEntrance]));
+    const enemy = newFighterState(0, 0, 100);
+    resolveDieChoice(FightChoice.NormStrike, chooser, enemy);
+    expect([chooser.crits, chooser.norms]).toEqual([1, 1]);
+    resolveDieChoice(FightChoice.CritStrike, chooser, enemy);
+    expect([chooser.crits, chooser.norms]).toEqual([0, 1]);
+  });
+  it('MurderousEntrance is optional: it is declined when it would only make the enemy parry', () => {
+    // 4 normals each at 3 damage, 12 wounds each, both on Max Dmg. Trading blows wins for whoever
+    // goes first; two quick strikes make the enemy parry to survive and leave it on 3.
+    const fight = (abilities: Ability[]) => {
+      const make = (abs: Ability[]) => new FighterState(
+        new Model(4, 3, 3, 4, 0, new Set(abs)).setProp('wounds', 12), 0, 4, FightStrategy.MaxDmgToEnemy);
+      const [chooser, enemy] = [make(abilities), make([])];
+      resolveFight(chooser, enemy);
+      return enemy.currentWounds;
+    };
+    expect(fight([])).toBe(0);
+    expect(fight([Ability.MurderousEntrance])).toBe(0);
+  });
+  it('MurderousEntrance spends a normal before a crit, and a crit follow-up still triggers Shock', () => {
+    const abilities = new Set([Ability.MurderousEntrance, Ability.Shock]);
+    const holdsNorm = newFighterState(2, 1, 10, FightStrategy.Strike, abilities);
+    resolveDieChoice(FightChoice.CritStrike, holdsNorm, newFighterState(0, 0, 100));
+    expect([holdsNorm.crits, holdsNorm.norms]).toEqual([1, 0]);
+
+    const critFollowUp = newFighterState(1, 1, 10, FightStrategy.Strike, abilities);
+    const enemy = newFighterState(0, 2, 100);
+    resolveDieChoice(FightChoice.NormStrike, critFollowUp, enemy);
+    expect([critFollowUp.crits, critFollowUp.norms]).toEqual([0, 0]);
+    expect(enemy.norms).toBe(1);
   });
   it('hammerhand 1st hit deals extra damage and 2nd hit does not', () => {
     const initialWounds = 100;
@@ -1294,7 +1333,7 @@ describe(resolveDieChoice.name + ': basic, shock, storm shield, hammerhand, duel
     const initialWounds = 100;
     const critDmg = 5;
     const chooser = newFighterState(1, 1, 10, FightStrategy.MaxDmgToEnemy,
-      new Set([Ability.MurderousEntrance2021]));
+      new Set([Ability.MurderousEntrance]));
     chooser.profile.setProp('critDmg', critDmg);
     const enemy = newFighterState(2, 2, initialWounds);
     enemy.profile.setAbility(Ability.JustAScratchNorms, true);
@@ -1310,7 +1349,7 @@ describe(resolveDieChoice.name + ': basic, shock, storm shield, hammerhand, duel
     // roll (and spend) that saved ignore.
     const critDmg = 2;
     const chooser = newFighterState(1, 1, 10, FightStrategy.MaxDmgToEnemy,
-      new Set([Ability.MurderousEntrance2021]));
+      new Set([Ability.MurderousEntrance]));
     chooser.profile.setProp('critDmg', critDmg);
     chooser.profile.setProp('normDmg', 4);
     const enemy = newFighterState(0, 0, critDmg);
@@ -1330,7 +1369,7 @@ describe(resolveDieChoice.name + ': basic, shock, storm shield, hammerhand, duel
     const critDmg = 2;
     const initialWounds = 10;
     const chooser = newFighterState(1, 1, 10, FightStrategy.MaxDmgToEnemy,
-      new Set([Ability.MurderousEntrance2021]));
+      new Set([Ability.MurderousEntrance]));
     chooser.profile.setProp('critDmg', critDmg);
     chooser.profile.setProp('normDmg', 4);
     const enemy = newFighterState(0, 0, initialWounds);
@@ -1625,6 +1664,18 @@ describe('Feel No Pain in fights', () => {
 
     // FNP 4+ should leave more wounds remaining than FNP 6+
     expect(avgFnp4).toBeGreaterThan(avgFnp6);
+  });
+
+  it('FNP rolls only for a strike of 3 or more damage', () => {
+    const struckFor = (dmg: number, estimate = false) => {
+      const profile = new Model(1, 3, 1, 2).setProp('wounds', 10).setProp('fnp', 4);
+      const live = new FighterState(profile, 0, 0, FightStrategy.Strike, 10, false, false, () => 0.9); // always a 6
+      const state = estimate ? live.asEstimate() : live;
+      state.applyDmg(dmg);
+      return 10 - state.currentWounds;
+    };
+    expect([1, 2, 3, 4].map(dmg => struckFor(dmg))).toEqual([1, 2, 2, 3]);
+    expect([1, 2, 3, 4].map(dmg => struckFor(dmg, true))).toEqual([1, 2, 2.5, 3.5]);
   });
 
   it('FNP applies per point of damage from each strike', () => {

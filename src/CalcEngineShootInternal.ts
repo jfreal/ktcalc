@@ -127,7 +127,7 @@ export function hitScorerForDefender(
 
 export function calcPostFnpDamages(
   fnp: number,
-  preFnpDmgs: Map<string,number>, // key = "damage,numHits"
+  preFnpDmgs: Map<string,number>, // key = "damage,numFnpRolls"
   skipZeroDamage: boolean = true,
 ): Map<number,number>
 {
@@ -135,12 +135,12 @@ export function calcPostFnpDamages(
   const probFnpSuccess = (7 - fnp) / 6; // prob of passing FNP roll (reducing 1 dmg)
 
   preFnpDmgs.forEach((prob, key) => {
-    const [damage, numHits] = key.split(',').map(Number);
+    const [damage, numFnpRolls] = key.split(',').map(Number);
     // roll FNP once per surviving hit; each success subtracts 1 damage; clamp at 0
-    for(let successes = 0; successes <= numHits; successes++) {
+    for(let successes = 0; successes <= numFnpRolls; successes++) {
       const postFnpDmg = Math.max(0, damage - successes);
       if(skipZeroDamage && postFnpDmg <= 0) continue;
-      const fnpProb = Util.binomialPmf(numHits, successes, probFnpSuccess);
+      const fnpProb = Util.binomialPmf(numFnpRolls, successes, probFnpSuccess);
       Util.addToMapValue(postFnpDmgs, postFnpDmg, prob * fnpProb);
     }
   });
@@ -151,7 +151,7 @@ export function calcPostFnpDamages(
 
 export interface DamageResult {
   damage: number;
-  numHits: number; // surviving attack dice with positive own damage (plus Curse of Rot); each is one Feel No Pain roll
+  numFnpRolls: number; // damage instances (surviving attack dice, Curse of Rot 3s) that each get a Feel No Pain roll, see Model.fnpAppliesTo
   survivingCritHits: number; // crit hits left after saves (each dealing critDmg); SaintlyRelics targets these
   survivingNormHits: number; // norm hits left after saves (each dealing normDmg); SaintlyRelics targets these
 }
@@ -159,14 +159,14 @@ export interface DamageResult {
 // One post-SaintlyRelics damage possibility for a single attack/defense scenario.
 export interface DamageOutcome {
   damage: number;
-  numHits: number;
+  numFnpRolls: number;
   prob: number; // conditional probability within the scenario (sums to 1 across outcomes)
   ignored: boolean; // whether this outcome spent the relic to ignore an attack dice
 }
 
 // Damage for one attack-dice outcome against one defence-dice outcome, including the 1 damage
-// per defence-dice 3 that Curse of Rot inflicts. Those are separate 1-damage instances: each gets
-// its own Feel No Pain roll, and Saintly Relics can't ignore them (they aren't attack dice).
+// per defence-dice 3 that Curse of Rot inflicts. Those are separate 1-damage instances: too small
+// for a Feel No Pain roll that needs 3 or more damage, and Saintly Relics can't ignore them (they aren't attack dice).
 export function calcScenarioDamage(
   attacker: Model,
   defender: Model,
@@ -178,7 +178,8 @@ export function calcScenarioDamage(
   if (def.cursed <= 0) {
     return result;
   }
-  return { ...result, damage: result.damage + def.cursed, numHits: result.numHits + def.cursed };
+  const fnpRolls = defender.fnpAppliesTo(1) ? def.cursed : 0;
+  return { ...result, damage: result.damage + def.cursed, numFnpRolls: result.numFnpRolls + fnpRolls };
 }
 
 export function calcDamage(
@@ -284,14 +285,15 @@ function calcDamageAfterJas(
 
   function damageFromSurvivors(critHits: number, normHits: number): DamageResult {
     // Feel No Pain reduces attack-dice damage. Devastating is not that damage, so a
-    // die a save already blocked (or a die whose own damage is 0) gets no roll.
-    const numHits = (attacker.critDmg > 0 ? critHits : 0) + (attacker.normDmg > 0 ? normHits : 0);
+    // die a save already blocked (or a die whose own damage is below the threshold) gets no roll.
+    const numFnpRolls = (defender.fnpAppliesTo(attacker.critDmg) ? critHits : 0)
+      + (defender.fnpAppliesTo(attacker.normDmg) ? normHits : 0);
     let damage = mwxDamage + critHits * attacker.critDmg + normHits * attacker.normDmg;
     // All is Dust: one attack die that inflicts Normal Dmg deals 1 instead.
     if (defender.has(Ability.AllIsDust) && normHits > 0 && attacker.normDmg > 1) {
       damage -= attacker.normDmg - 1;
     }
-    return { damage, numHits, survivingCritHits: critHits, survivingNormHits: normHits };
+    return { damage, numFnpRolls, survivingCritHits: critHits, survivingNormHits: normHits };
   }
 }
 
@@ -313,6 +315,7 @@ export interface AerialAgilityOutcome {
 export function calcAerialAgilityOutcomes(
   result: DamageResult,
   attacker: Model,
+  defender: Model,
 ): AerialAgilityOutcome[] {
   if (result.survivingNormHits <= 0 || attacker.normDmg <= 0) {
     return [{ result, prob: 1 }];
@@ -320,7 +323,7 @@ export function calcAerialAgilityOutcomes(
   const missAllProb = Math.pow(1 - aerialAgilityIgnoreProb, result.survivingNormHits);
   const ignored: DamageResult = {
     damage: Math.max(0, result.damage - attacker.normDmg),
-    numHits: Math.max(0, result.numHits - 1),
+    numFnpRolls: result.numFnpRolls - (defender.fnpAppliesTo(attacker.normDmg) ? 1 : 0),
     survivingCritHits: result.survivingCritHits,
     survivingNormHits: result.survivingNormHits - 1,
   };
@@ -332,19 +335,19 @@ export function calcAerialAgilityOutcomes(
 
 // SaintlyRelics: whenever an attack dice would inflict damage, the defender may roll to ignore
 // that dice's damage entirely (1 D6 normal, 2 D6 inspiring; ignore on any 6), at most one dice
-// per action. Optimal play targets the highest-damage surviving hit (crits before norms) and,
-// because a failed roll doesn't consume the once-per-action cap, keeps trying on the next
+// per turning point (each round is its own turning point). Optimal play targets the highest-damage surviving hit (crits before norms) and,
+// because a failed roll doesn't consume the once-per-turning-point cap, keeps trying on the next
 // damaging dice until one is ignored. This expands a scenario's single damage value into a small
 // distribution over "ignored the biggest hit", "ignored the next-biggest", ..., and "ignored
 // nothing". MWx (mortal) damage is not ignored here, matching Just a Scratch.
 export function calcRelicsOutcomes(
   result: DamageResult,
   attacker: Model,
-  mode: number,
+  defender: Model,
 ): DamageOutcome[] {
   // ignoreProb is 0 for off/unknown modes; the general loop below then produces no ignore
   // outcomes and returns the single unchanged outcome, so no separate off-branch is needed.
-  const ignoreProb = relicIgnoreProb(mode);
+  const ignoreProb = relicIgnoreProb(defender.saintlyRelics);
   const missProb = 1 - ignoreProb; // one attempt failing to ignore
 
   // Damaging-dice groups, biggest per-die attack damage first (the order a player would target).
@@ -360,7 +363,7 @@ export function calcRelicsOutcomes(
   groups.sort((a, b) => b.dieDmg - a.dieDmg);
 
   const outcomes: DamageOutcome[] = [];
-  let reachProb = 1; // probability no earlier (bigger) group already used up the once-per-action ignore
+  let reachProb = 1; // probability no earlier (bigger) group already used up the once-per-turning-point ignore
   for (const group of groups) {
     const stayProb = Math.pow(missProb, group.count); // every roll in this group fails to ignore
     // ignore lands in this group iff every bigger group missed and at least one of this group's rolls hits
@@ -368,7 +371,7 @@ export function calcRelicsOutcomes(
     if (ignoreInGroupProb > 0) {
       outcomes.push({
         damage: Math.max(0, result.damage - group.dieDmg),
-        numHits: Math.max(0, result.numHits - 1),
+        numFnpRolls: result.numFnpRolls - (defender.fnpAppliesTo(group.dieDmg) ? 1 : 0),
         prob: ignoreInGroupProb,
         ignored: true,
       });
@@ -376,7 +379,7 @@ export function calcRelicsOutcomes(
     reachProb *= stayProb;
   }
   if (reachProb > 0) {
-    outcomes.push({ damage: result.damage, numHits: result.numHits, prob: reachProb, ignored: false });
+    outcomes.push({ damage: result.damage, numFnpRolls: result.numFnpRolls, prob: reachProb, ignored: false });
   }
   return outcomes;
 }

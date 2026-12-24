@@ -156,7 +156,8 @@ export function calcRemainingWoundPairProbs(
       guy2State.reset(guy2Dice.crits, guy2Dice.norms, guy2Wounds);
 
       // Curse of Rot: each 3 a fighter rolled deals that fighter 1 damage straight after the roll,
-      // before any strike. Feel No Pain rolls for each; Saintly Relics can't (not an attack dice).
+      // before any strike. Each is 1 damage, below Feel No Pain's threshold; Saintly Relics
+      // can't ignore it either (not an attack dice).
       for (let i = 0; i < guy1Dice.cursed; i++) guy1State.applyDmg(1, false);
       for (let i = 0; i < guy2Dice.cursed; i++) guy2State.applyDmg(1, false);
 
@@ -305,16 +306,15 @@ export function calcDieChoice(chooser: FighterState, enemy: FighterState): Fight
   // look lethal even when Just a Scratch cancels it or first-strike effects reduce it.
   // As with the other lookaheads, clones keep live state/rng untouched and estimate
   // random prevention by its expectation (this is not a guaranteed-kill test).
-  // nextDmg() prices a crit (plus a Murderous Entrance follow-up) whenever one is
-  // held, so it bounds only the crit-first strike. A normal can still be the killing
-  // blow — Hammerhand's +1 lands on that normal too — so when both dice are in hand
-  // that strike widens the skip and is estimated as well. The crit strike wins when
-  // it incapacitates, which keeps Murderous Entrance on that action. A bigger normal
+  // nextDmg() prices a crit whenever one is held, so it bounds only the crit-first
+  // strike. A normal can still be the killing blow, so when both dice are in hand that
+  // strike widens the skip and is estimated as well. Both bounds include Hammerhand and a
+  // Murderous Entrance follow-up. The crit strike wins when it incapacitates. A bigger normal
   // that does not kill stays on the strategy path (Parry keeps parrying). This runs
   // before the Shock shortcut so a kill outranks the discard.
   const holdsBothDice = chooser.crits > 0 && chooser.norms > 0;
   const normalStrikeBound = holdsBothDice
-    ? chooser.profile.normDmg + chooser.hammerhandDmg()
+    ? chooser.strikeDmg(FightChoice.NormStrike)
     : 0;
   if(chooser.nextDmg() >= enemy.currentWounds || normalStrikeBound >= enemy.currentWounds) {
     const strikeIncapacitates = (choice: FightChoice): boolean => {
@@ -403,6 +403,29 @@ export function calcDieChoice(chooser: FighterState, enemy: FighterState): Fight
   throw new Error('unsupported FightStrategy: ' + chooser.strategy);
 }
 
+// Murderous Entrance says "you can", so the follow-up is declined when taking it is strictly worse
+// for the chooser's goal. That happens when two quick strikes scare the enemy into parrying where it
+// would otherwise have traded blows and died. Judged on estimate clones, like the other lookaheads.
+function wantsFollowUp(followUp: FightChoice, chooser: FighterState, enemy: FighterState): boolean {
+  if(enemy.successes() === 0) {
+    return true;
+  }
+  const outcome = (take: boolean): [FighterState, FighterState] => {
+    const ch = chooser.asEstimate();
+    const en = enemy.asEstimate();
+    if(take) {
+      resolveDieChoice(followUp, ch, en); // an ordinary strike: the first one is already spent
+    }
+    resolveFight(en, ch); // enemy acts next
+    return [ch, en];
+  };
+  const [takenChooser, takenEnemy] = outcome(true);
+  const [declinedChooser, declinedEnemy] = outcome(false);
+  return chooser.strategy === FightStrategy.MinDmgToSelf
+    ? takenChooser.currentWounds >= declinedChooser.currentWounds
+    : takenEnemy.currentWounds <= declinedEnemy.currentWounds;
+}
+
 export function resolveDieChoice(
   choice: FightChoice,
   chooser: FighterState,
@@ -451,8 +474,12 @@ export function resolveDieChoice(
     enemy.applyDmg(dmg, dmg >= maxPendingDmg);
   }
 
-  if(choice === FightChoice.CritStrike) {
-    applyDmgWithFirstStrikeHandling(chooser.profile.critDmg, false);
+  function strike(isNorm: boolean) {
+    applyDmgWithFirstStrikeHandling(isNorm ? chooser.profile.normDmg : chooser.profile.critDmg, isNorm);
+    if(isNorm) {
+      chooser.norms--;
+      return;
+    }
     chooser.crits--;
 
     if(chooser.profile.has(Ability.Shock) && !chooser.hasCritStruck) {
@@ -463,51 +490,28 @@ export function resolveDieChoice(
         enemy.crits--;
       }
     }
+    chooser.hasCritStruck = true;
+  }
+
+  if(choice === FightChoice.CritStrike || choice === FightChoice.NormStrike) {
+    const isNorm = choice === FightChoice.NormStrike;
+    const followUp = chooser.murderousEntranceFollowUp(
+      chooser.crits - (isNorm ? 0 : 1), chooser.norms - (isNorm ? 1 : 0));
+    strike(isNorm);
 
     // A dead fighter cannot be struck. The bonus die would not change this round's
     // wounds, but applyDmg still rolls Saintly Relics and can spend a battle ignore.
-    if (
-      chooser.successes()
-      && chooser.profile.has(Ability.MurderousEntrance2021)
-      && !chooser.hasCritStruck
-      && enemy.currentWounds > 0
-    ) {
-      if(chooser.crits > 0) {
-        applyDmgWithFirstStrikeHandling(chooser.profile.critDmg, false);
-        chooser.crits--;
-      }
-      else {
-        applyDmgWithFirstStrikeHandling(chooser.profile.normDmg, true);
-        chooser.norms--;
-      }
+    if(followUp !== null && enemy.currentWounds > 0 && wantsFollowUp(followUp, chooser, enemy)) {
+      strike(followUp === FightChoice.NormStrike);
     }
-
-    chooser.hasCritStruck = true;
-  }
-  else if(choice === FightChoice.NormStrike) {
-    applyDmgWithFirstStrikeHandling(chooser.profile.normDmg, true);
-    chooser.norms--;
   }
   else if(choice === FightChoice.CritParry) {
-    // Dueller: critical parry can cancel additional normal success
-    if(chooser.profile.abilities.has(Ability.Dueller)) {
-      let numCritsCancelled = 0;
-
+    for(let numCancelled = 0; numCancelled < chooser.profile.cancelsPerParry(); numCancelled++) {
       if(enemy.crits > 0) {
         enemy.crits--;
-        numCritsCancelled++;
       }
-
-      enemy.norms = Math.max(0, enemy.norms - 2 + numCritsCancelled);
-    }
-    else {
-      for(let numCancelled = 0; numCancelled < chooser.profile.cancelsPerParry(); numCancelled++) {
-        if(enemy.crits > 0) {
-          enemy.crits--;
-        }
-        else if(enemy.norms > 0) {
-          enemy.norms--;
-        }
+      else if(enemy.norms > 0) {
+        enemy.norms--;
       }
     }
     chooser.crits--;
@@ -516,12 +520,28 @@ export function resolveDieChoice(
     if(enemy.profile.has(Ability.Brutal)) {
       throw new Error("not allowed to do FightChoice.NormParry when enemy has brutal")
     }
-    enemy.norms = Math.max(0, enemy.norms - chooser.profile.cancelsPerParry());
+    for(let numCancelled = 0; numCancelled < chooser.profile.cancelsPerParry(); numCancelled++) {
+      // Dueller: a normal success can block a crit
+      if(enemy.crits > 0 && chooser.profile.has(Ability.Dueller)) {
+        enemy.crits--;
+      }
+      else if(enemy.norms > 0) {
+        enemy.norms--;
+      }
+    }
     chooser.norms--;
   }
   else {
     throw new Error("invalid DieChoice");
   }
+}
+
+// Whether a normal parry would cancel anything: never against Brutal, and a normal success
+// blocks a crit only with Dueller.
+function canNormParry(chooser: FighterState, enemy: FighterState): boolean {
+  return chooser.norms > 0
+    && !enemy.profile.has(Ability.Brutal)
+    && (enemy.norms > 0 || (enemy.crits > 0 && chooser.profile.has(Ability.Dueller)));
 }
 
 export function calcParryForLastEnemySuccessThenKillEnemy(
@@ -538,38 +558,20 @@ export function calcParryForLastEnemySuccessThenKillEnemy(
     }
   }
 
-  const enemySuccesses = enemy.crits + enemy.norms;
-
   // if chooser can parry enemy's remaining success (or successes due to storm shield)
   // AND kill enemy afterwards, then chooser should parry
   let fightChoice: FightChoice | null = null;
 
-  // special case for Dueller
-  if(chooser.profile.abilities.has(Ability.Dueller)
-    && chooser.crits > 0
-    && enemy.crits <= 1
-    && enemySuccesses <= 2
-  ) {
-    fightChoice = FightChoice.CritParry;
-  }
-  // handle StormShield and normal
-  else if(enemy.crits + enemy.norms <= chooser.profile.cancelsPerParry()) {
-
-    if(enemy.crits > 0) {
-      if(chooser.crits > 0) {
-        fightChoice = FightChoice.CritParry;
-      }
-      // else chooser has no crits and can not parry the enemy crit
+  if(enemy.successes() <= chooser.profile.cancelsPerParry()) {
+    // an enemy crit needs one of our crits, unless Dueller lets a normal block it
+    const normParryClearsAll = enemy.crits === 0 || chooser.profile.has(Ability.Dueller);
+    if(normParryClearsAll && canNormParry(chooser, enemy)) {
+      fightChoice = FightChoice.NormParry;
     }
-    // else enemy.norms > 0
-    else {
-      if(chooser.norms > 0 && !enemy.profile.has(Ability.Brutal)) {
-        fightChoice = FightChoice.NormParry;
-      }
-      else {
-        fightChoice = FightChoice.CritParry;
-      }
+    else if(chooser.crits > 0) {
+      fightChoice = FightChoice.CritParry;
     }
+    // else chooser has no crits and can not parry the enemy crit
   }
 
   if(fightChoice !== null) {
@@ -626,19 +628,21 @@ export function wiseParry(chooser: FighterState, enemy: FighterState): FightChoi
   // function is only called when both chooser and enemy have successes
 
   // use our crits to parry enemy crits; otherwise save our crits
-  // for possible strikes once all enemy successes are gone
-  if (enemy.crits > 0 && chooser.crits > 0) {
+  // for possible strikes once all enemy successes are gone.
+  // With Dueller a normal blocks a crit just as well, so the crits are always saved.
+  if (enemy.crits > 0 && chooser.crits > 0
+    && !(chooser.profile.has(Ability.Dueller) && canNormParry(chooser, enemy))) {
     return FightChoice.CritParry;
   }
-  // do a norm parry, but only if there is an enemy norm success to cancel
-  else if (chooser.norms > 0 && enemy.norms > 0 && !enemy.profile.has(Ability.Brutal)) {
+  // do a norm parry, but only if there is an enemy success it can cancel
+  else if (canNormParry(chooser, enemy)) {
     return FightChoice.NormParry;
   }
   // this is a CritParry of an enemy norm success
   else if (chooser.crits > 0) {
     return FightChoice.CritParry;
   }
-  // remaining scenario is chooser has only norm successes and {enemy has only crit successes or brutal}
+  // remaining scenario is chooser has only norm successes and none of them can cancel anything
   return FightChoice.NormStrike;
 }
 
@@ -656,11 +660,10 @@ export function handleDuelist(
     return;
   }
 
-  // A normal success cannot cancel a critical success, and against Brutal it can't parry at all.
-  // With no crit of our own and no enemy normal (or a Brutal enemy), NormParry would spend a die
-  // and cancel nothing. Return before the once-per-fight flag is set so the free parry stays
-  // available.
-  if (guy1State.crits === 0 && (guy2State.norms === 0 || guy2State.profile.has(Ability.Brutal))) {
+  // With no crit of our own and no normal that can cancel anything (see canNormParry), a parry
+  // would spend a die for nothing. Return before the once-per-fight flag is set so the free parry
+  // stays available.
+  if (guy1State.crits === 0 && !canNormParry(guy1State, guy2State)) {
     return;
   }
 
@@ -669,23 +672,6 @@ export function handleDuelist(
   // mid-fight state) don't grant it a second time and corrupt the estimate.
   guy1State.hasDuelistParried = true;
 
-  // Brutal: only a crit can parry, and the guard above already returned when we have none.
-  if(guy2State.profile.has(Ability.Brutal)) {
-    resolveDieChoice(FightChoice.CritParry, guy1State, guy2State);
-    return;
-  }
-
-  let parryChoice: FightChoice;
-
-  if (guy1State.crits && guy2State.crits) {
-    parryChoice = FightChoice.CritParry;
-  }
-  else if (guy1State.norms === 0) {
-    parryChoice = FightChoice.CritParry;
-  }
-  else {
-    parryChoice = FightChoice.NormParry;
-  }
-
-  resolveDieChoice(parryChoice, guy1State, guy2State);
+  // The guard above means a legal parry exists, so wiseParry never answers with a strike here.
+  resolveDieChoice(wiseParry(guy1State, guy2State), guy1State, guy2State);
 }

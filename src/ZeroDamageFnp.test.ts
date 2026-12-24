@@ -32,11 +32,11 @@ it.each([0, 1])('gives Devastating with 0/0 damage no Feel No Pain roll (%i crit
   const attacker = new Model(2, 3, 0, 0, 2);
   const result = calcDamage(attacker, Model.basicDefender(), 1, 1, criticalSaves, 0);
   expect(result.damage).toBe(2);
-  expect(result.numHits).toBe(0);
+  expect(result.numFnpRolls).toBe(0);
 });
 
 it('counts no damaging hits for a 0/0 profile without Devastating', () => {
   const result = calcDamage(new Model(2, 3, 0, 0), Model.basicDefender(), 1, 1, 0, 0);
   expect(result.damage).toBe(0);
-  expect(result.numHits).toBe(0);
+  expect(result.numFnpRolls).toBe(0);
 });

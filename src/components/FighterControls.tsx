@@ -65,7 +65,7 @@ export type FighterParamId =
 
 // Order is the control order (params, then checkboxes). The Fight notes panel is built from this
 // same list, so a rule appears in Notes exactly when a fighter card has a control for it.
-// Close Assault and Waaagh are values of the NicheAbility dropdown, not their own controls.
+// Close Assault and Dueller are values of the NicheAbility dropdown, not their own controls.
 export const fighterParamSpecs: readonly ParamSpec<FighterParamId>[] = [
   { id: 'wounds', label: 'Wounds', advanced: false },
   { id: 'attacks', label: 'Attacks', advanced: false },

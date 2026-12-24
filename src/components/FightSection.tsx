@@ -22,7 +22,7 @@ interface FightSectionProps {
 }
 
 // Built from the same catalogs FighterControls renders, so the panel cannot list a rule the card
-// does not have (or omit one it does). Close Assault and Waaagh are NicheAbility dropdown values.
+// does not have (or omit one it does). Close Assault and Dueller are NicheAbility dropdown values.
 const { notes, advancedNotes } = notesFromControls(fighterNotedControls);
 
 const FightSection: React.FC<FightSectionProps> = ({ isActive }) => {

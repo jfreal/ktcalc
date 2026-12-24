@@ -31,7 +31,7 @@ Only saves that came off the dice can be promoted that way.
 
 A rule worded as *changing* a success rather than retaining one is not restricted like this, and
 could act on a cover save. Note that the change-worded promotions Kill Team actually gives you
-(Severe, the KT2021 Waaagh ploy) are **attack** rules, so they never apply to saves — on defence
+(Severe) are **attack** rules, so they never apply to saves — on defence
 the practical effect is simply that cover saves cannot be promoted.
 
 The same limit applies on the attack side to **Accurate** dice and to a **Punishing** fail
@@ -77,8 +77,8 @@ lock a dice, which can still change one, and the worked examples.
 6. **Resolve damage**
    - Remaining hits deal damage
    - Devastating damage occurs regardless of saves
-   - Saintly Relics (if any): for a damaging attack dice, roll 1 D6 (or 2 D6 if INSPIRING); on any 6, ignore that dice's damage entirely (at most one dice per action)
-   - Feel No Pain (if any): roll one die per surviving hit; each roll at/above the threshold reduces that hit's damage by 1
+   - Saintly Relics (if any): for a damaging attack dice, roll 1 D6 (or 2 D6 if INSPIRING); on any 6, ignore that dice's damage entirely (at most one dice per turning point)
+   - Feel No Pain (if any): roll one die per surviving hit of 3 or more damage; each roll at/above the threshold reduces that hit's damage by 1
 
 ---
 
@@ -96,31 +96,32 @@ When the defender is obscured from the attacker:
 - Crit-triggered abilities cannot trigger (Rending, Punishing blocked)
 - One attacker success is discarded at the end
 
-### Just a Scratch (Crits)
-Cancel one attack die just before damage is resolved, before saves:
+### Just a Scratch (KT2021, any die)
+The KT2021 wording, kept for older rules. The current Kommandos and Wrecka Krew rule only ignores Normal Dmg: use Just a Scratch (Normals) below. Cancel one attack die just before damage is resolved, before saves:
 - **Chooses the die that saves the most damage**: tries cancelling a crit and cancelling a normal, and keeps the lower damage
 - Does not always drop the crit. Cancelling the normal is kept when it leaves less damage — the normal deals more, or a save can still block the die that remains
 - On equal damage, cancels the higher per-die damage type (a crit when the two deal the same). If only one hit type landed, that type is cancelled
 - MWx (Devastating) damage is counted from the original crits, so cancelling a crit never removes it
 
 ### Just a Scratch (Normals)
-Cancel one normal hit just before damage is resolved:
+The current rule. Cancel one normal hit just before damage is resolved:
 - **Only targets normals**: Will not cancel critical hits
 - Useful when you want to preserve the option to cancel crits with saves
 
 ### Feel No Pain (FNP)
-Just before damage is resolved, roll one die for each surviving hit (strike):
+Just before damage is resolved, roll one die for each surviving hit (strike) that inflicts **3 or more damage**:
 - **Threshold**: 4+, 5+, or 6+ (set in the Defender's advanced params)
 - On a roll **at or above** the threshold, that hit's damage is reduced by 1 (to a minimum of 0)
+- Hits of 1 or 2 damage get no roll. Every current rule of this kind says "damage of 3 or more" (Disgustingly Resilient, Revoltingly Resilient, Unnatural Regeneration, Zealot and others)
 - One roll per surviving hit, not per point of damage
-- Devastating (MWx) is not damage inflicted by an attack dice, so Feel No Pain does not roll against a die a save already blocked. A surviving hit with positive attack damage still gets one roll, and that roll subtracts 1 from the die
+- Devastating (MWx) is not damage inflicted by an attack dice, so Feel No Pain does not roll against a die a save already blocked. A surviving hit whose own attack damage is 3 or more still gets one roll, and that roll subtracts 1 from the die
 
 ### Saintly Relics
 
 Whenever an attack dice would inflict damage, roll to ignore all of that dice's damage:
 - **Modes**: `1D6` (normal) or `2D6` (the operative is INSPIRING), set in the Defender's/Fighter's advanced params
 - Roll the relic dice; on **any 6**, ignore all damage from that attack dice
-- **Caps**: at most one attack dice ignored per action and two per battle; a failed roll uses up neither
+- **Caps**: at most one attack dice ignored per turning point and two per battle. Each Round counts as its own turning point; a failed roll uses up neither
 - **Shoot (exact)**: targets the highest-damage surviving hit first (crits before norms), trying each damaging dice in turn until one is ignored; over multiple rounds the two-per-battle cap is enforced across the battle
 - **Fight (Monte Carlo)**: spends the ignore on a strike only when no larger strike is still pending from that attacker (so it lands on the biggest)
 - **Not modeled**: MWx (Devastating) damage is never ignored (matching Just a Scratch)
@@ -128,7 +129,7 @@ Whenever an attack dice would inflict damage, roll to ignore all of that dice's 
 ### Curse of Rot
 
 Plague Marines firefight ploy, used when a friendly PLAGUE MARINE is shooting or fighting. Tick it on the PLAGUE MARINE. After the enemy rolls its attack or defence dice, each **3** is a fail that can't be re-rolled, and deals 1 damage to that enemy:
-- **Shoot (Plague Marine attacking)**: the defender's 3s fail and each adds 1 damage. Each of those is its own 1-damage instance for Feel No Pain; Saintly Relics can't ignore it (it isn't an attack dice). The defender always rolls its defence dice, even when every attack misses, so curse damage depends only on how many defence dice are rolled (Piercing can still reduce that), not on the weapon's hits or damage
+- **Shoot (Plague Marine attacking)**: the defender's 3s fail and each adds 1 damage. Each of those is its own 1-damage instance, too small for a Feel No Pain roll; Saintly Relics can't ignore it (it isn't an attack dice). The defender always rolls its defence dice, even when every attack misses, so curse damage depends only on how many defence dice are rolled (Piercing can still reduce that), not on the weapon's hits or damage
 - **Not on a Shoot defender**: the ploy isn't used when a Plague Marine is being shot, so the Shoot defender has no Curse of Rot option
 - **Fight**: the other fighter's 3s fail and deal 1 damage each straight after the roll, before any strike
 - Only the first roll counts. A die re-rolled later (Balanced, Ceaseless, Relentless) uses its new result normally, even a 3. Accurate and cover dice are retained, not rolled, so they can't be cursed

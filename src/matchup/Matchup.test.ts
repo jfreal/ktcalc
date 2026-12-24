@@ -169,10 +169,10 @@ describe('scoreShot', () => {
     const saved = calcDamage(atk, def, 1, 0, 0, 1);
     expect(saved.damage).toBe(2);
     // Devastating is not attack-dice damage, so the saved die gets no Feel No Pain roll.
-    expect(saved.numHits).toBe(0);
+    expect(saved.numFnpRolls).toBe(0);
     const through = calcDamage(atk, def, 1, 0, 0, 0);
     expect(through.damage).toBe(2 + atk.normDmg);
-    expect(through.numHits).toBe(1);
+    expect(through.numFnpRolls).toBe(1);
   });
 
   it('Severe still deals Devastating, then Sturdy counts that crit as a normal', () => {

@@ -1,13 +1,13 @@
 import fs from 'fs';
 import path from 'path';
 
-// rules/COMBAT_RULES.md is the in-app /rules/combat page. Just a Scratch (Crits)
+// rules/COMBAT_RULES.md is the in-app /rules/combat page. Just a Scratch
 // used to say it always prefers crits; the shoot engine (calcDamage) tries both
 // dice and keeps the lower damage. This locks that wording so the page cannot
 // drift back from the note and the checkbox title.
-describe('COMBAT_RULES Just a Scratch (Crits)', () => {
+describe('COMBAT_RULES Just a Scratch (KT2021, any die)', () => {
   const doc = fs.readFileSync(path.join(process.cwd(), 'rules/COMBAT_RULES.md'), 'utf8');
-  const start = doc.indexOf('### Just a Scratch (Crits)');
+  const start = doc.indexOf('### Just a Scratch (KT2021, any die)');
   const rest = start >= 0 ? doc.slice(start) : '';
   const next = rest.indexOf('\n### ', 1);
   const section = next >= 0 ? rest.slice(0, next) : rest;

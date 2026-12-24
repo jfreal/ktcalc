@@ -2,7 +2,8 @@ import { thickX } from 'src/Util';
 
 // Saintly Relics: whenever an attack dice would inflict damage on an operative, you may
 // roll for it; if any rolled D6 is a 6, ignore all of that attack dice's damage. At most
-// one attack dice can be ignored per action. Two modes:
+// one attack dice can be ignored per turning point and two per battle. The calculators count each
+// Round as its own turning point. Two modes:
 //   Normal    => roll one D6
 //   Inspiring => roll two D6 (the operative is INSPIRING)
 export const SaintlyRelicsOff = 0;

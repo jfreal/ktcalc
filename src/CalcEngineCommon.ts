@@ -843,7 +843,7 @@ export function applyPostRollModifications(
   // Accurate on attack) and dice retained out of the fail pile (Punishing) are already spent in
   // that sense, so "retain a normal success as a critical success instead" style rules (Rending,
   // the NormsToCrits input, Mystic Scry) cannot upgrade them. Rules worded as *change/modify* an
-  // existing success (Severe, Waaagh) still can, so they consume a retained norm by preference,
+  // existing success (Severe) still can, so they consume a retained norm by preference,
   // leaving the rollable ones available for the retain-style promotions that follow.
   const retainedNorms = additionalNorms;
   norms += additionalNorms;
@@ -919,7 +919,10 @@ function resolveAfterPunishing(
   // same in April 2025). Any fail faces count, including after rerolls. The retained
   // normal is locked, the same way Punishing's retained normal is, so Rending cannot
   // promote it.
-  if (abilities.has(Ability.PuritySeal) || abilities.has(Ability.Indomitus)) {
+  // Close Assault (Imperial Navy Breachers) has the same wording for attack dice.
+  if (abilities.has(Ability.PuritySeal)
+    || abilities.has(Ability.Indomitus)
+    || abilities.has(Ability.CloseAssault)) {
     if (fails >= 2) {
       norms++;
       retainedNorms++;
@@ -927,38 +930,25 @@ function resolveAfterPunishing(
     }
   }
 
-  if (abilities.has(Ability.FailToNormIfAtLeastTwoSuccesses)) {
-    if (crits + norms >= 2 && fails > 0) {
-      norms++;
-      fails--;
-    }
-  }
+  const actualFailToNormPromotions = Math.min(failsToNorms, fails);
+  norms += actualFailToNormPromotions;
+  fails -= actualFailToNormPromotions;
 
-  // Severe can fire only while no crit has been retained. Waaagh promotes a normal into a
-  // crit, which spends that window. When both are on, nothing is a crit yet, and three or
-  // more normals are in hand, Severe-before-Waaagh is the line that is scored: it leaves
-  // Waaagh two normals, so both can land. Declining leaves Waaagh (and then Rending) free.
-  // With exactly two normals Severe would consume the normal Waaagh needs (and, with
-  // Rending, would also block the promotion Waaagh's crit would have seeded), so Waaagh
-  // stays first. severeTriggered in resolveAfterPunishing is true only on the line where
-  // Severe fires, which still blocks Rending on that line.
-  const severeCanFire = (c: number, n: number) =>
-    abilities.has(Ability.Severe) && n > 0 && c === 0;
-
-  if (abilities.has(Ability.NormToCritIfAtLeastTwoNorms) && norms >= 3 && severeCanFire(crits, norms)) {
+  // Severe is optional ("you can"). Score the take, which blocks Rending, against declining.
+  if (abilities.has(Ability.Severe) && norms > 0 && crits === 0) {
     const takenState = changeOneNormToCrit(crits, norms, retainedNorms);
-    const taken = resolveFromWaaagh(
+    const taken = finishAfterSevere(
       takenState.crits, takenState.norms, fails, takenState.retainedNorms, true,
-      failsToNorms, normsToCrits, abilities, normDmg, critDmgPlusMwx, scoreHits);
-    const declined = resolveFromWaaagh(
+      normsToCrits, abilities, normDmg, critDmgPlusMwx, scoreHits);
+    const declined = finishAfterSevere(
       crits, norms, fails, retainedNorms, false,
-      failsToNorms, normsToCrits, abilities, normDmg, critDmgPlusMwx, scoreHits);
+      normsToCrits, abilities, normDmg, critDmgPlusMwx, scoreHits);
     return preferDeclineWhenStrictlyBetter(taken, declined, normDmg, critDmgPlusMwx, scoreHits);
   }
 
-  return resolveFromWaaagh(
+  return finishAfterSevere(
     crits, norms, fails, retainedNorms, false,
-    failsToNorms, normsToCrits, abilities, normDmg, critDmgPlusMwx, scoreHits);
+    normsToCrits, abilities, normDmg, critDmgPlusMwx, scoreHits);
 }
 
 // Severe "changes" a normal success, so it may take an already-retained one and spends that
@@ -973,48 +963,6 @@ function changeOneNormToCrit(
     norms: norms - 1,
     retainedNorms: Math.max(0, retainedNorms - 1),
   };
-}
-
-// Waaagh, then FailsToNorms, then the general Severe window (no crit retained yet).
-function resolveFromWaaagh(
-  crits: number,
-  norms: number,
-  fails: number,
-  retainedNorms: number,
-  severeTriggered: boolean,
-  failsToNorms: number,
-  normsToCrits: number,
-  abilities: Set<Ability>,
-  normDmg: number,
-  critDmgPlusMwx: number,
-  scoreHits?: (crits: number, norms: number) => number,
-): { crits: number; norms: number } {
-  if (abilities.has(Ability.NormToCritIfAtLeastTwoNorms) && norms >= 2) {
-    const promoted = changeOneNormToCrit(crits, norms, retainedNorms);
-    crits = promoted.crits;
-    norms = promoted.norms;
-    retainedNorms = promoted.retainedNorms;
-  }
-
-  const actualFailToNormPromotions = Math.min(failsToNorms, fails);
-  norms += actualFailToNormPromotions;
-  fails -= actualFailToNormPromotions;
-
-  // Severe is optional ("you can"). Score the take, which blocks Rending, against declining.
-  if (!severeTriggered && abilities.has(Ability.Severe) && norms > 0 && crits === 0) {
-    const takenState = changeOneNormToCrit(crits, norms, retainedNorms);
-    const taken = finishAfterSevere(
-      takenState.crits, takenState.norms, fails, takenState.retainedNorms, true,
-      normsToCrits, abilities, normDmg, critDmgPlusMwx, scoreHits);
-    const declined = finishAfterSevere(
-      crits, norms, fails, retainedNorms, false,
-      normsToCrits, abilities, normDmg, critDmgPlusMwx, scoreHits);
-    return preferDeclineWhenStrictlyBetter(taken, declined, normDmg, critDmgPlusMwx, scoreHits);
-  }
-
-  return finishAfterSevere(
-    crits, norms, fails, retainedNorms, severeTriggered,
-    normsToCrits, abilities, normDmg, critDmgPlusMwx, scoreHits);
 }
 
 function finishAfterSevere(
