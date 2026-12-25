@@ -17,7 +17,7 @@ export enum Ability {
     Severe = "Severe", // if no crits, promote one normal hit to crit
     Rending = "Rending", // if have crit, promote one normal hit to crit
     Punishing = "Punishing", // crit triggers promotion of fail to norm; 2024 Punishing; 2021: Starfire, DakkaDakkaDakka, Toxin Sacs
-    FailToNormIfAtLeastTwoSuccesses = "CloseAssault", // if at least two successes, promote fail to norm; from Imperial Navy Breachers Close Assault
+    CloseAssault = "CloseAssault", // Imperial Navy Breachers strategy ploy; if you roll two or more fails, discard one of them to retain another as a normal success
     JustAScratch = "JustAScratch", // cancel one attack die just before damage; both shoot and fight; shoot picks the die that minimizes damage
     JustAScratchNorms = "JustAScratchNorms", // cancel one normal hit just before damage
     HalfDamageFirstStrike = "HalfDamageFirstStrike", // first strike damage is halved and rounded up, never below 2 and never above the strike; a 0 or 1 is unchanged
@@ -26,22 +26,21 @@ export enum Ability {
     PuritySeal = "PuritySeal", // 2024; if you roll two or more fails, discard one of them to retain another as a normal success; attack only.
     MysticScryBuff = "MysticScryBuff", // attack only; retain one fail as a norm OR one norm as a crit, attacker's choice (best per damage). In-game: the "Mystic Scry" ability.
     CurseOfRot = "CurseOfRot", // Plague Marines firefight ploy; set on the PLAGUE MARINE (Shoot attacker or Fight fighter, never a Shoot defender): each 3 the ENEMY rolls on its attack or defence dice is a fail it can't re-roll, and inflicts 1 damage on that enemy
-    Indomitus = "Indomitus",
-    AerialAgility = "AerialAgility", // Vespid Stingwings; shoot defense only; each attack dice that would inflict Normal Dmg rolls a D6, 5+ ignores that damage; at most one per Shoot action // 2024; if you roll two or more fails, discard one of them to retain another as a normal success; defense only (Angels of Death).
+    Indomitus = "Indomitus", // 2024; if you roll two or more fails, discard one of them to retain another as a normal success; defense only (Angels of Death).
+    AerialAgility = "AerialAgility", // Vespid Stingwings; shoot defense only; each attack dice that would inflict Normal Dmg rolls a D6, 5+ ignores that damage; at most one per Shoot action
     AllIsDust = "AllIsDust", // Warpcoven Rubric Marines; shoot defense; one surviving normal hit deals 1 instead of Normal Dmg
 
     // fight stuff relevant to 2024
     Brutal = "Brutal", // opponent can only parry with crit
     Shock = "Shock", // first crit strike discards one unresolved enemy normal, or a crit if there are none
 
+    Dueller = "Dueller", // Angels of Death chapter tactic; each normal success can also parry a crit (never against Brutal)
+    MurderousEntrance = "MurderousEntrance", // Void-Dancer Troupe firefight ploy; after the first strike, immediately strike again with a norm, or a crit if there are none
+
     // fight stuff relevant to only 2021 or I have not checked for 2024
     StormShield2021 = "StormShield2021", // each parry cancels two successes
     Hammerhand2021 = "Hammerhand2021", // first strike does one extra dmg
-    Dueller = "Dueller2021", // each crit parry cancels extra normal success
     Duelist = "Duelist2021", // parry before usual dice resolution
-    NormToCritIfAtLeastTwoNorms = "Waaagh2021", // if at least two norms, promote norm to crit; from Kommandos Waaagh; fight only
-    MurderousEntrance2021 = "MurderousEntrance2021", // after a crit strike, do another strike (tactical ploy, so just once)
-
 };
 
 export const rerollAbilities = [
@@ -57,12 +56,11 @@ export const rerollAbilities = [
 
 export const mutuallyExclusiveFightAbilities = [
   Ability.None,
-  Ability.FailToNormIfAtLeastTwoSuccesses,
+  Ability.CloseAssault,
   Ability.Dueller,
   Ability.Hammerhand2021,
   Ability.StormShield2021,
-  Ability.NormToCritIfAtLeastTwoNorms,
-  Ability.MurderousEntrance2021,
+  Ability.MurderousEntrance,
 ];
 
 export const rendingAndSevereAbilities = [

@@ -5,6 +5,11 @@
 //
 //   node scripts/import-matchup-data.js <factions.js> <abilities.js> <source-commit-sha>
 //
+// The committed factions.json has corrections on top of the import: statlines, weapon profiles and
+// Krak grenades that differed from Warhammer Community's team rules (see CHANGELOG.md, December
+// 2026, and "source.correctedOn" in the file). A fresh import drops them, so diff against the
+// committed file and re-apply any the source still lacks. OfficialData.test.ts fails if they go.
+//
 // The source files are JavaScript, not JSON, so they are evaluated in an empty vm context and only
 // the plain data is kept. Node's vm is NOT a security boundary: read the two files before importing
 // them, exactly as you would before running any other third-party script.

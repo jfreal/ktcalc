@@ -34,7 +34,7 @@ function scenarioWalker(attacker: Model, defender: Model): (visit: ScenarioVisit
         if (usesAerialAgility) {
           // Aerial Agility resolves per Shoot action, so it splits the scenario before Saintly
           // Relics, Feel No Pain and the multi-round convolution see it.
-          for (const outcome of calcAerialAgilityOutcomes(result, attacker)) {
+          for (const outcome of calcAerialAgilityOutcomes(result, attacker, defender)) {
             visit(outcome.result, prob * outcome.prob);
           }
         } else {
@@ -63,39 +63,29 @@ export function calcDmgProbs(
   }
 
   let damageToProb = new Map<number, number>();
-  // for FNP: track (damage,numHits) pairs to know how many FNP rolls to make
+  // for FNP: track (damage,numFnpRolls) pairs to know how many FNP rolls to make
   const damageHitsToProb = new Map<string, number>();
 
-  function recordDamage(damage: number, numHits: number, prob: number): void {
+  function recordDamage(damage: number, numFnpRolls: number, prob: number): void {
     if (damage <= 0) {
       return; // damage=0 is filled in later by fillInProbForZero
     }
     if (usesFnp) {
-      Util.addToMapValue(damageHitsToProb, `${damage},${numHits}`, prob);
+      Util.addToMapValue(damageHitsToProb, `${damage},${numFnpRolls}`, prob);
     } else {
       Util.addToMapValue(damageToProb, damage, prob);
     }
-  }
-
-  // With fnpMinDmg set, only surviving attack dice that deal at least that much each get a roll
-  // (Disgustingly Resilient). Mortal and Curse of Rot damage never qualify.
-  function fnpRolls(result: DamageResult): number {
-    if (defender.fnpMinDmg <= 0) {
-      return result.numHits;
-    }
-    return (attacker.normDmg >= defender.fnpMinDmg ? result.survivingNormHits : 0)
-      + (attacker.critDmg >= defender.fnpMinDmg ? result.survivingCritHits : 0);
   }
 
   forEachScenario((result, currProb) => {
     if (usesRelics) {
       // SaintlyRelics may ignore one damaging attack dice, splitting this scenario's single
       // damage value into a few weighted possibilities.
-      for (const outcome of calcRelicsOutcomes(result, attacker, defender.saintlyRelics)) {
-        recordDamage(outcome.damage, outcome.numHits, currProb * outcome.prob);
+      for (const outcome of calcRelicsOutcomes(result, attacker, defender)) {
+        recordDamage(outcome.damage, outcome.numFnpRolls, currProb * outcome.prob);
       }
     } else {
-      recordDamage(result.damage, fnpRolls(result), currProb);
+      recordDamage(result.damage, result.numFnpRolls, currProb);
     }
   });
 
@@ -112,7 +102,7 @@ export function calcDmgProbs(
   return damageToProb;
 }
 
-// FNP-resolve (or just collapse) a "damage,numHits"-keyed accumulator into a damage distribution,
+// FNP-resolve (or just collapse) a "damage,numFnpRolls"-keyed accumulator into a damage distribution,
 // keeping 0-damage entries so the branch's probability mass stays exact for the convolution.
 function finalizeHits(
   hits: Map<string, number>,
@@ -160,16 +150,16 @@ function relicRoundDmgProbs(
   const on0Hits = new Map<string, number>();
   const on1Hits = new Map<string, number>();
 
-  const add = (hits: Map<string, number>, damage: number, numHits: number, prob: number) =>
-    Util.addToMapValue(hits, `${damage},${numHits}`, prob);
+  const add = (hits: Map<string, number>, damage: number, numFnpRolls: number, prob: number) =>
+    Util.addToMapValue(hits, `${damage},${numFnpRolls}`, prob);
 
   forEachScenario((result, currProb) => {
     // relic unavailable: full damage, no ignore
-    add(offHits, result.damage, result.numHits, currProb);
+    add(offHits, result.damage, result.numFnpRolls, currProb);
     // relic available: split outcomes by whether the ignore was spent
-    for (const outcome of calcRelicsOutcomes(result, attacker, defender.saintlyRelics)) {
+    for (const outcome of calcRelicsOutcomes(result, attacker, defender)) {
       const prob = currProb * outcome.prob;
-      add(outcome.ignored ? on1Hits : on0Hits, outcome.damage, outcome.numHits, prob);
+      add(outcome.ignored ? on1Hits : on0Hits, outcome.damage, outcome.numFnpRolls, prob);
     }
   });
 

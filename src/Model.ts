@@ -19,7 +19,7 @@ export default class Model {
   public lethal: number; // fight and shoot-attack; 0 means default of crit on 6+; can be 7 to force never-crit
   public hardyx: number; // shoot-defense, like Lethal
   public fnp: number; // fight and shoot-def; Feel No Pain: roll once per hit, on given number or better, reduce that hit's damage by 1
-  public fnpMinDmg: number; // shoot-def; FNP only rolls for a hit whose own damage is at least this (0 = every hit; not applied with Saintly Relics)
+  public fnpMinDmg: number; // fight and shoot-def; FNP only rolls for a hit whose own damage is at least this (0 = every damaging hit). Every published "roll to subtract 1" rule says "damage of 3 or more".
   public saintlyRelics: number; // fight and shoot-def; SaintlyRelics mode: 0=off, 1=normal (1 D6), 2=inspiring (2 D6)
   public autoNorms: number; // all
   public autoCrits: number; // all
@@ -49,7 +49,7 @@ export default class Model {
     this.wounds = 12;
     this.woundLossCap = 0;
     this.fnp = 0;
-    this.fnpMinDmg = 0;
+    this.fnpMinDmg = 3;
     this.saintlyRelics = 0;
     this.autoNorms = 0;
     this.autoCrits = 0;
@@ -149,6 +149,11 @@ export default class Model {
 
   public usesFnp(): boolean {
     return Die.Valid(this.fnp);
+  }
+
+  // whether one hit of this damage gets a Feel No Pain roll (assuming usesFnp)
+  public fnpAppliesTo(dmg: number): boolean {
+    return dmg > 0 && dmg >= this.fnpMinDmg;
   }
 
   public usesSaintlyRelics(): boolean {

@@ -1,5 +1,19 @@
 # Changelog
 
+## December 2026 - Abilities and matchup data checked against the official rules
+
+Compared with the team rules on warhammer-community.com, up to the 2 December 2026 update.
+
+- **Close Assault** now triggers on two or more *fails*: discard one to retain another as a normal. It used to trigger on two or more *successes*, which overstated it. Four dice at 3+, damage 3/3, into a 4+ save: 5.89 average before, 4.91 now (4.05 without the ploy).
+- **Feel No Pain** only rolls for a hit of 3 or more damage, on Shoot and Fight, with or without Saintly Relics. Weapons doing 1 or 2 damage are no longer reduced, and neither is Curse of Rot's 1 damage.
+- **Dueller**: each normal success can now parry a crit (not against Brutal). It used to give crit parries a second cancel instead.
+- **Murderous Entrance** follows your first strike of any kind, and spends a normal before a crit. It used to need a crit strike, and spent another crit first.
+- **Waaagh** is gone from the Fight dropdown. The current ploy gives Balanced, which is already in Reroll; old links that used Waaagh load with Balanced.
+- **Just a Scratch**: the version that can ignore a crit is now labelled `JaS 2021 (Any)`. The current rule is `JaS (Normals)`.
+- **Saintly Relics** wording: one attack dice per turning point, with each Round its own turning point. The numbers are unchanged.
+- **Matchup data**: corrected 40 weapon profiles and 18 operatives (saves, wounds, a move), removed one deleted profile, and fixed every Krak grenade (Saturate, not Heavy). Chaos Cult's Sickening Aura no longer worsens ranged shots, because it now needs control range. The matchup table and its tournament check are regenerated.
+- Old share links that name Dueller2021 or MurderousEntrance2021 still load.
+
 ## December 2026 - Fight strike order simulates both dice when the enemy holds a crit
 
 - When a fighter holds both a crit and a normal, the Fight engine now simulates crit-first and norm-first against the enemy's actual strategy even if the enemy still has a crit. Crit-first stays on a tie. Default 3/4 Max Dmg, 1 crit + 1 normal on 7 wounds into 1 crit + 2 normals on 10, used to strike the crit first and leave the enemy on 6; leading with the normal leaves them on 3.

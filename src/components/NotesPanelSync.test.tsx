@@ -86,9 +86,9 @@ describe('notes panels follow the controls', () => {
       <NotesList notes={notes} advancedNotes={advancedNotes} />,
     );
     expect(boldNoteNames(container)).toEqual(namesInPanelOrder(notes, advancedNotes));
-    expect(notes).not.toContain(N.CloseAssault2021);
+    expect(notes).not.toContain(N.CloseAssault);
     expect(N.NicheAbility.description).toContain('CloseAssault is');
-    expect(N.NicheAbility.description).toContain('Waaagh2021');
+    expect(N.NicheAbility.description).toContain('Dueller is');
     for (const note of [
       N.Punishing,
       N.Duelist,
@@ -133,10 +133,10 @@ describe('notes panels follow the controls', () => {
     const fightNotes = notesPanelBody();
     const fightDerived = notesFromControls(fighterNotedControls);
     expect(boldNoteNames(fightNotes)).toEqual(namesInPanelOrder(fightDerived.notes, fightDerived.advancedNotes));
-    expect(boldNoteNames(fightNotes)).not.toContain(N.CloseAssault2021.name);
-    expect(boldNoteNames(fightNotes)).not.toContain('Waaagh2021');
+    expect(boldNoteNames(fightNotes)).not.toContain(N.CloseAssault.name);
+    expect(boldNoteNames(fightNotes)).not.toContain('Dueller');
     expect(fightNotes.textContent).toContain('CloseAssault is Imperial Navy');
-    expect(fightNotes.textContent).toContain('Waaagh2021 is Kommandos');
+    expect(fightNotes.textContent).toContain('Dueller is Angels of Death');
     expect(fightNotes.textContent).toContain('All strategies will do certain no-downside actions');
     expect(fightNotes.textContent).toContain('The next-strike kill check is an estimate');
     expect(fightNotes.textContent).toContain('can miss a kill that depends on a failed Feel No Pain or relic roll');

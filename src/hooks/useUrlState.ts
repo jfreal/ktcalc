@@ -20,6 +20,12 @@ interface FightState {
   fightOptions: FightOptions;
 }
 
+// Names these niche abilities had in older share links.
+const renamedNicheAbilities = new Map<string, Ability>([
+  ['Dueller2021', Ability.Dueller],
+  ['MurderousEntrance2021', Ability.MurderousEntrance],
+]);
+
 // Encode attacker to URL param string
 function encodeAttacker(atk: Model): string {
   const abilities: string[] = [];
@@ -28,7 +34,7 @@ function encodeAttacker(atk: Model): string {
   if (atk.has(Ability.Punishing)) abilities.push('pun');
   if (atk.has(Ability.PuritySeal)) abilities.push('purity');
   if (atk.has(Ability.MysticScryBuff)) abilities.push('mscry');
-  if (atk.has(Ability.FailToNormIfAtLeastTwoSuccesses)) abilities.push('close');
+  if (atk.has(Ability.CloseAssault)) abilities.push('close');
   if (atk.has(Ability.CurseOfRot)) abilities.push('curse');
 
   return [
@@ -118,7 +124,7 @@ function decodeAttacker(param: string): Model {
     if (abilities.includes('pun')) atk.abilities.add(Ability.Punishing);
     if (abilities.includes('purity')) atk.abilities.add(Ability.PuritySeal);
     if (abilities.includes('mscry')) atk.abilities.add(Ability.MysticScryBuff);
-    if (abilities.includes('close')) atk.abilities.add(Ability.FailToNormIfAtLeastTwoSuccesses);
+    if (abilities.includes('close')) atk.abilities.add(Ability.CloseAssault);
     if (abilities.includes('curse')) atk.abilities.add(Ability.CurseOfRot);
   } else {
     // Old 11-field format (backward compat)
@@ -229,8 +235,11 @@ function decodeFighter(param: string): Model {
   // Niche ability
   const nicheStr = parts[11] || '';
   if (nicheStr) {
-    const nicheAbility = mutuallyExclusiveFightAbilities.find(a => a === nicheStr);
+    const nicheName = renamedNicheAbilities.get(nicheStr) ?? nicheStr;
+    const nicheAbility = mutuallyExclusiveFightAbilities.find(a => a === nicheName);
     if (nicheAbility) f.abilities.add(nicheAbility);
+    // The current Waaagh! ploy gives Balanced, so an old link loads as that unless it had a reroll.
+    if (nicheStr === 'Waaagh2021' && f.reroll === Ability.None) f.reroll = Ability.Balanced;
   }
 
   // Boolean abilities

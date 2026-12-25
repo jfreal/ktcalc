@@ -14,7 +14,7 @@ export type ShootTables = { dmgShare: number[][]; kill1: number[][]; kill2: numb
 export type MeleeTables = { dealtShare: number[][]; net: number[][]; kill: number[][] };
 
 export type MatchupResults = {
-  source: { repo: string; commit: string };
+  source: { repo: string; commit: string; correctedAgainst?: string; correctedOn?: string };
   teams: MatchupTeam[];
   shoot: Record<'bare' | 'cards' | 'ploys', ShootTables>;
   melee: MeleeTables;

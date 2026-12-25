@@ -124,3 +124,25 @@ it.each(['', ':2', ':2:', ':2:invalid', ':2:1', ':2:2', ':2:3', ':2:7', ':2:4.5'
   expect(restored.fighterB.fnp).toBe(0);
   expect(restored.fighterA.saintlyRelics).toBe(suffix ? 2 : 0);
 });
+
+it.each([
+  ['Dueller2021', Ability.Dueller],
+  ['MurderousEntrance2021', Ability.MurderousEntrance],
+  ['Dueller', Ability.Dueller],
+  ['CloseAssault', Ability.CloseAssault],
+])('loads the niche ability %s from a share link', (name, ability) => {
+  const profile = `12:4:3:3:4:X:0:0:0:0:0:${name}:::`;
+  window.history.replaceState({}, '', `/?${new URLSearchParams({ view: 'fight', fa: profile, fb: profile })}`);
+  expect(getFightStateFromUrl()!.fighterA.abilities).toEqual(new Set([ability]));
+});
+
+it('loads an old Waaagh link as Balanced, the current ploy, and keeps a reroll it already had', () => {
+  const load = (reroll: string) => {
+    const profile = `12:4:3:3:4:${reroll}:0:0:0:0:0:Waaagh2021:::`;
+    window.history.replaceState({}, '', `/?${new URLSearchParams({ view: 'fight', fa: profile, fb: profile })}`);
+    return getFightStateFromUrl()!.fighterA;
+  };
+  expect(load('X').reroll).toBe(Ability.Balanced);
+  expect(load('X').abilities.size).toBe(0);
+  expect(load('Relentless').reroll).toBe(Ability.Relentless);
+});

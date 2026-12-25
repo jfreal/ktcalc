@@ -173,14 +173,14 @@ describe('Curse of Rot on the defence dice adds damage', () => {
     }
   });
 
-  it('gives each curse damage its own Feel No Pain roll', () => {
+  it('gives curse damage no Feel No Pain roll, because each is only 1 damage', () => {
     // attack that can never hit past the saves: only curse damage gets through
     const attacker = new Model(1, 3, 0, 0).withAlwaysNorm().setAbility(Ability.CurseOfRot);
     const defender = Model.basicDefender(3, 12);
     defender.fnp = 4;
     const avg = (dist: Map<number, number>) => Array.from(dist).reduce((sum, [d, p]) => sum + d * p, 0);
-    // 3 defence dice, 1/6 chance each is a 3, half of those damage instances survive 4+ FNP
-    expect(avg(calcDmgProbs(attacker, defender))).toBeCloseTo(3 * (1 / 6) * (1 / 2), 10);
+    // 3 defence dice, 1/6 chance each is a 3
+    expect(avg(calcDmgProbs(attacker, defender))).toBeCloseTo(3 * (1 / 6), 10);
   });
 
   // The defender rolls its defence dice whether or not any attack dice hit, so the curse

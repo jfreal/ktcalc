@@ -134,35 +134,35 @@ describe(calcDamage.name + ', smallCrit (crit < norm)', () => {
   });
 });
 
-describe(calcDamage.name + ', numHits with MWx', () => {
+describe(calcDamage.name + ', numFnpRolls with MWx', () => {
   // Devastating on a blocked crit is not a Feel No Pain roll.
   // A surviving crit or normal with its own damage still is.
   const dn = 1;
   const dc = 4;
   const dmw = 2;
   const atker = new Model(0, 0, dn, dc, dmw);
-  const def = new Model();
+  const def = new Model().setProp('fnpMinDmg', 0); // every damaging hit rolls
 
-  it('1 crit cancelled by 1 crit save, mwx leaks => numHits=0', () => {
+  it('1 crit cancelled by 1 crit save, mwx leaks => numFnpRolls=0', () => {
     const r = calcDamage(atker, def, 1, 0, 1, 0);
     expect(r.damage).toBe(dmw);
-    expect(r.numHits).toBe(0);
+    expect(r.numFnpRolls).toBe(0);
   });
-  it('2 crits, 1 cancelled, 1 norm survives => numHits=2', () => {
+  it('2 crits, 1 cancelled, 1 norm survives => numFnpRolls=2', () => {
     const r = calcDamage(atker, def, 2, 1, 1, 0);
     expect(r.damage).toBe(2 * dmw + dc + dn);
-    expect(r.numHits).toBe(2);
+    expect(r.numFnpRolls).toBe(2);
   });
   it('unsaved crit with crit damage still counts, even with mwx', () => {
     const r = calcDamage(atker, def, 1, 0, 0, 0);
     expect(r.damage).toBe(dmw + dc);
-    expect(r.numHits).toBe(1);
+    expect(r.numFnpRolls).toBe(1);
   });
-  it('1 crit cancelled, mwx=0 => numHits=0 (no dmg, no FNP)', () => {
+  it('1 crit cancelled, mwx=0 => numFnpRolls=0 (no dmg, no FNP)', () => {
     const noMwxAtker = new Model(0, 0, dn, dc, 0);
     const r = calcDamage(noMwxAtker, def, 1, 0, 1, 0);
     expect(r.damage).toBe(0);
-    expect(r.numHits).toBe(0);
+    expect(r.numFnpRolls).toBe(0);
   });
 });
 
@@ -283,7 +283,7 @@ describe(calcPostFnpDamages.name, () => {
     const fnp = 5;
     const ps = 2 / 6; // probability of FNP success (roll >= 5)
     const pf = 4 / 6; // probability of FNP failure
-    // key = "damage,numHits"
+    // key = "damage,numFnpRolls"
     const preFnpDmgs = new Map<string,number>([ ['5,1', 1] ]);
     const postFnpDmgs = calcPostFnpDamages(fnp, preFnpDmgs);
 
@@ -744,6 +744,21 @@ describe(calcDmgProbs.name + ', defender fnp', () => {
     );
   });
 
+  // Disgustingly Resilient and the rest: "Whenever an attack dice inflicts damage of 3 or more".
+  it('fnp rolls only for the hits of 3 or more damage, with or without Saintly Relics', () => {
+    const avg = (atk: Model, relics: number, fnp: number) => Util.weightedAverage(calcDmgProbs(
+      atk, new Model(0).setProp('fnp', fnp).setProp('saintlyRelics', relics)));
+    for (const relics of [SaintlyRelicsOff, SaintlyRelicsNormal]) {
+      const keep = relics === SaintlyRelicsOff ? 1 : 5 / 6;
+      // 2/2: no hit is big enough
+      expect(avg(new Model(4, 3, 2, 2), relics, 4)).toBeCloseTo(avg(new Model(4, 3, 2, 2), relics, 0), requiredPrecision);
+      // one die, 2/3: the crit (1/6) rolls, the normal (1/2) does not
+      expect(avg(new Model(1, 3, 2, 3), relics, 4)).toBeCloseTo(keep * (1 / 6 * 2.5 + 1 / 2 * 2), requiredPrecision);
+      // one die, 3/4: both roll
+      expect(avg(new Model(1, 3, 3, 4), relics, 4)).toBeCloseTo(keep * (1 / 6 * 3.5 + 1 / 2 * 2.5), requiredPrecision);
+    }
+  });
+
   it('fnp rolls once per hit, not per damage point', () => {
     // 1 attack die, BS 3+ => crit on 6 (1/6), norm on 3-5 (1/2), fail on 1-2 (1/3)
     // normDmg=1, critDmg=2, no defender saves
@@ -753,7 +768,7 @@ describe(calcDmgProbs.name + ', defender fnp', () => {
     const pCrit = 1 / 6;
     const pNorm = 1 / 2;
     const atk = new Model(1, 3, 1, 2);
-    const def = new Model(0).setProp('fnp', fnp);
+    const def = new Model(0).setProp('fnp', fnp).setProp('fnpMinDmg', 0); // every damaging hit rolls
 
     const dmgs = calcDmgProbs(atk, def);
     // crit (dmg=2, 1 hit): fnp pass => dmg=1, fnp fail => dmg=2
@@ -768,17 +783,17 @@ describe(calcRelicsOutcomes.name, () => {
   // attacker: normDmg 11, critDmg 13
   const atk = new Model(0, 0, 11, 13);
 
-  function result(damage: number, numHits: number, crits: number, norms: number): DamageResult {
-    return { damage, numHits, survivingCritHits: crits, survivingNormHits: norms };
+  function result(damage: number, numFnpRolls: number, crits: number, norms: number): DamageResult {
+    return { damage, numFnpRolls, survivingCritHits: crits, survivingNormHits: norms };
   }
 
   it('off => single unchanged outcome', () => {
-    const outcomes = calcRelicsOutcomes(result(13, 1, 1, 0), atk, SaintlyRelicsOff);
-    expect(outcomes).toEqual([{ damage: 13, numHits: 1, prob: 1, ignored: false }]);
+    const outcomes = calcRelicsOutcomes(result(13, 1, 1, 0), atk, new Model().setProp('saintlyRelics', SaintlyRelicsOff));
+    expect(outcomes).toEqual([{ damage: 13, numFnpRolls: 1, prob: 1, ignored: false }]);
   });
   it('1 surviving crit, normal (1 D6) => ignore biggest hit on a 6', () => {
     const pIgnore = 1 / 6;
-    const outcomes = calcRelicsOutcomes(result(13, 1, 1, 0), atk, SaintlyRelicsNormal);
+    const outcomes = calcRelicsOutcomes(result(13, 1, 1, 0), atk, new Model().setProp('saintlyRelics', SaintlyRelicsNormal));
     // ignored crit => 0 dmg; else full 13
     expect(outcomes.find(o => o.damage === 0)?.prob).toBeCloseTo(pIgnore, requiredPrecision);
     expect(outcomes.find(o => o.damage === 13)?.prob).toBeCloseTo(1 - pIgnore, requiredPrecision);
@@ -786,23 +801,23 @@ describe(calcRelicsOutcomes.name, () => {
   });
   it('1 surviving crit, inspiring (2 D6) => ignore prob is 11/36', () => {
     const pIgnore = 11 / 36;
-    const outcomes = calcRelicsOutcomes(result(13, 1, 1, 0), atk, SaintlyRelicsInspiring);
+    const outcomes = calcRelicsOutcomes(result(13, 1, 1, 0), atk, new Model().setProp('saintlyRelics', SaintlyRelicsInspiring));
     expect(outcomes.find(o => o.damage === 0)?.prob).toBeCloseTo(pIgnore, requiredPrecision);
     expect(outcomes.find(o => o.damage === 13)?.prob).toBeCloseTo(1 - pIgnore, requiredPrecision);
   });
   it('1 crit + 1 norm, normal => prefers the crit, falls back to the norm', () => {
     const q = 5 / 6; // single-attempt miss
-    const outcomes = calcRelicsOutcomes(result(24, 2, 1, 1), atk, SaintlyRelicsNormal);
-    // ignore the crit (13): 1 - q ; numHits drops to 1
+    const outcomes = calcRelicsOutcomes(result(24, 2, 1, 1), atk, new Model().setProp('saintlyRelics', SaintlyRelicsNormal));
+    // ignore the crit (13): 1 - q ; numFnpRolls drops to 1
     expect(outcomes.find(o => o.damage === 24 - 13)?.prob).toBeCloseTo(1 - q, requiredPrecision);
     // crit roll missed, ignore the norm (11): q*(1-q)
     expect(outcomes.find(o => o.damage === 24 - 11)?.prob).toBeCloseTo(q * (1 - q), requiredPrecision);
     // nothing ignored: q^2
     expect(outcomes.find(o => o.damage === 24)?.prob).toBeCloseTo(q * q, requiredPrecision);
-    expect(outcomes.every(o => o.damage === 24 ? o.numHits === 2 : o.numHits === 1)).toBe(true);
+    expect(outcomes.every(o => o.damage === 24 ? o.numFnpRolls === 2 : o.numFnpRolls === 1)).toBe(true);
   });
   it('probabilities sum to 1', () => {
-    const outcomes = calcRelicsOutcomes(result(24, 2, 1, 1), atk, SaintlyRelicsInspiring);
+    const outcomes = calcRelicsOutcomes(result(24, 2, 1, 1), atk, new Model().setProp('saintlyRelics', SaintlyRelicsInspiring));
     const total = outcomes.reduce((sum, o) => sum + o.prob, 0);
     expect(total).toBeCloseTo(1, requiredPrecision);
   });
@@ -884,7 +899,7 @@ describe(calcDmgProbs.name + ', defender saintly relics', () => {
     const ps = 1 / 2; // FNP 4+ success
     const pIgnore = 1 / 6; // normal relic
     const atk = new Model(1, 3, 1, 1, 2).withAlwaysCrit();
-    const def = new Model(0).setProp('fnp', 4).setProp('saintlyRelics', SaintlyRelicsNormal);
+    const def = new Model(0).setProp('fnp', 4).setProp('fnpMinDmg', 0).setProp('saintlyRelics', SaintlyRelicsNormal);
 
     const dmgs = calcDmgProbs(atk, def);
     // ignore (1/6): dmg 2, no FNP
@@ -1245,29 +1260,29 @@ describe(calcAerialAgilityOutcomes.name, () => {
   // attacker: normDmg 11, critDmg 13
   const atk = new Model(0, 0, 11, 13);
 
-  function result(damage: number, numHits: number, crits: number, norms: number): DamageResult {
-    return { damage, numHits, survivingCritHits: crits, survivingNormHits: norms };
+  function result(damage: number, numFnpRolls: number, crits: number, norms: number): DamageResult {
+    return { damage, numFnpRolls, survivingCritHits: crits, survivingNormHits: norms };
   }
 
   it('no surviving normal hits => unchanged (crits are Critical Dmg, not ignorable)', () => {
-    expect(calcAerialAgilityOutcomes(result(26, 2, 2, 0), atk)).toEqual([{ result: result(26, 2, 2, 0), prob: 1 }]);
+    expect(calcAerialAgilityOutcomes(result(26, 2, 2, 0), atk, new Model())).toEqual([{ result: result(26, 2, 2, 0), prob: 1 }]);
   });
   it('1 normal hit => ignore it on a 5+ (1/3)', () => {
-    const outcomes = calcAerialAgilityOutcomes(result(24, 2, 1, 1), atk);
+    const outcomes = calcAerialAgilityOutcomes(result(24, 2, 1, 1), atk, new Model());
     expect(outcomes[0].result).toEqual(result(13, 1, 1, 0));
     expect(outcomes[0].prob).toBeCloseTo(1 / 3, requiredPrecision);
     expect(outcomes[1].result).toEqual(result(24, 2, 1, 1));
     expect(outcomes[1].prob).toBeCloseTo(2 / 3, requiredPrecision);
   });
   it('3 normal hits => still at most one ignored; chance is 1 - (2/3)^3', () => {
-    const outcomes = calcAerialAgilityOutcomes(result(33, 3, 0, 3), atk);
+    const outcomes = calcAerialAgilityOutcomes(result(33, 3, 0, 3), atk, new Model());
     expect(outcomes[0].result.damage).toBe(22);
     expect(outcomes[0].prob).toBeCloseTo(1 - Math.pow(2 / 3, 3), requiredPrecision);
     expect(outcomes[1].result.damage).toBe(33);
   });
   it('zero normal damage => nothing to ignore', () => {
     const noNormDmg = new Model(0, 0, 0, 13);
-    expect(calcAerialAgilityOutcomes(result(13, 1, 1, 1), noNormDmg)).toEqual([{ result: result(13, 1, 1, 1), prob: 1 }]);
+    expect(calcAerialAgilityOutcomes(result(13, 1, 1, 1), noNormDmg, new Model())).toEqual([{ result: result(13, 1, 1, 1), prob: 1 }]);
   });
 });
 
